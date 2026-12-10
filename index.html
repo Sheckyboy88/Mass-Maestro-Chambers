@@ -1640,7 +1640,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
         "Everyone can share " + plural(lim, "song") + " a week, Monday to Monday." + (up > lim ? " Grade every song your friends shared (nothing left in Needs My Grade) and you can share up to " + up + " that week." : "") +
         " Removing a song you shared this week still gives you its spot back."],
       ["🎉", "Wrapped Parties", "Started a Spotify Wrapped party? Post the invite link on the News tab so everyone can join."],
-      ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed", (mine ? "The run of songs you shared" : "The run of songs " + who + " shared") + " all at once in November is coming back one each Monday, as if " + (mine ? "you'd" : "they'd been") + (mine ? " shared them" : " shared") + " under the limit" +
+      ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed", (mine ? "Your songs from your big November run" : who + "'s songs from his big November run") + " are coming back one each Monday, as if " + (mine ? "you'd" : "he'd") + " shared them under the limit" +
         (d ? " (" + d.held.length + " to go)" : "") + ". They don't use up " + (mine ? "your" : "his") + " weekly song" + (mine ? "." : ", and they're marked 💤 Very low priority: you don't need to grade them to be caught up.") + " Nothing was deleted: grades and comments come back with each song."],
     ];
     var ul = el("ul");
