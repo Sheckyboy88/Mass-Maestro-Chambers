@@ -779,6 +779,14 @@ form.add textarea { resize: vertical; min-height: 44px; }
     for (var i = 2; i < arguments.length; i++) if (arguments[i]) n.append(arguments[i]);
     return n;
   }
+  // v2.5.1: calls that are safe to send twice, because they only read or set something to a value (a vote carries its
+  // tap number, so a repeat never undoes a later tap). On the booth's own page these are sent again when they don't get
+  // through: a phone opening the booth, or coming back to it, often loses its first request on a connection that went
+  // stale while it was away (iPhones only resend page loads by themselves, not posts like these). Sharing a song,
+  // comments and removing things are never resent, so they can't happen twice.
+  var RESEND = { getRoster: 1, login: 1, getState: 1, getBonus: 1, previewLink: 1, setGrade: 1, fillArt: 1, fillLinks: 1,
+    setPlaylist: 1, saveProfile: 1, saveRappers: 1, saveParty: 1 };
+  var RESEND_AFTER = [600, 2000]; // ms to wait before the 2nd and the 3rd try
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     return new Promise(function (resolve, reject) {
@@ -790,17 +798,35 @@ form.add textarea { resize: vertical; min-height: 44px; }
         return;
       }
       if (!window.BOOTH_API) { reject(new Error("The booth's link to its spreadsheet isn't set up yet (config.js).")); return; }
-      fetch(window.BOOTH_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args }), redirect: "follow" })
-        .then(function (res) { if (!res.ok) throw new Error("The booth didn't answer (" + res.status + "). Try again in a moment."); return res.json(); })
-        .then(function (j) { if (j && j.ok) resolve(j.result); else reject(new Error((j && j.error) || "Something went wrong.")); },
-          function (e) { reject(/didn't answer/.test(e && e.message) ? e : new Error("Couldn't reach the booth. Check your connection and try again.")); });
+      var tries = 0, body = JSON.stringify({ fn: fn, args: args });
+      (function send() {
+        fetch(window.BOOTH_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body, redirect: "follow" })
+          .then(function (res) {
+            if (!res.ok) throw lost("The booth didn't answer (" + res.status + "). Try again in a moment.", "The booth didn't answer (" + res.status + ").", res.status);
+            return res.json().catch(function () { throw lost("The booth sent back something unexpected. Try again in a moment.", "The booth sent back something unexpected."); });
+          }, function () { throw lost("Couldn't reach the booth. Check your connection and try again.", "Couldn't reach the booth. Check your connection."); })
+          .then(function (j) { if (j && j.ok) resolve(j.result); else reject(new Error((j && j.error) || "Something went wrong.")); },
+            function (e) {
+              // it didn't get through: send it again if that's safe (but not after a 4xx answer: that won't change)
+              var refused = e.status >= 400 && e.status < 500 && e.status !== 429;
+              if (RESEND[fn] && !refused && tries < RESEND_AFTER.length) setTimeout(send, RESEND_AFTER[tries++]);
+              else reject(e);
+            });
+      })();
     });
   }
+  // A call that didn't get through: no answer at all, or not the booth's own answer (an error page, a status code).
+  // note: what the "Trying again…" notes say about it (see retryNote).
+  function lost(msg, note, status) { var e = new Error(msg); e.note = note; e.status = status || 0; return e; }
   function errText(e) { var m = (e && e.message) || String(e); return m.replace(/^(Exception|Error):\s*/, "").replace(/^SESSION:\s*/, ""); }
   function isSession(e) { return /SESSION:/.test((e && e.message) || String(e)); }
+  // A load that didn't work (the booth, or the names on the login screen): what went wrong, and that the booth keeps
+  // trying by itself (every 15 seconds, and whenever you come back to it). The note goes away once it loads.
+  function retryNote(e) { return ((e && e.note) || "Couldn't load the booth: " + errText(e).replace(/([^.!?…])$/, "$1.")) + " Trying again…"; }
 
-  // The booth's version, shown at the top. Code.gs has the same number; if they differ, one file wasn't updated.
-  var VERSION = "2.5";
+  // The booth's version, shown at the top. Code.gs has the same first two numbers; if they differ, one file wasn't updated.
+  // A third number (2.5.1) is a fix to this page alone: Code.gs stays at 2.5 and needs no new deployment.
+  var VERSION = "2.5.1";
   var GRADES = [["A+", 100], ["A", 95], ["A-", 92], ["B+", 88], ["B", 85], ["B-", 82], ["C+", 78], ["C", 75], ["C-", 72], ["D", 67], ["F", 64]];
   var GV = {}; GRADES.forEach(function (g) { GV[g[0]] = g[1]; });
   var MIN_VOTES = 3; // a song needs this many votes to be ranked on Top
@@ -829,7 +855,20 @@ form.add textarea { resize: vertical; min-height: 44px; }
   }
 
   // ---------- state ----------
+  // v2.5.1: the first state since opening the booth or logging in (from that first load, or, if it didn't get through,
+  // from the 15-second check or an action) finishes loading: the "couldn't load" note goes, then the welcome message and
+  // the background lookups (covers, Spotify links) start. Before, only the first load could do this, so a note from a
+  // first try that failed stayed up even after the booth had loaded.
   function applyState(st) {
+    var boot = S.booting; S.booting = null;
+    drawState(st);
+    if (!boot) return;
+    status(null);
+    if (typeof boot === "string") toast(boot);
+    if (st.artLeft) fillArt();
+    if (st.linkLeft) fillLinks();
+  }
+  function drawState(st) {
     var sig = JSON.stringify(st);
     if (sig === S.sig) return; // nothing changed since last time: leave the page alone
     S.sig = sig;
@@ -894,13 +933,17 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (!S.token || busy) return;
     var asked = seq, tok = S.token; // if you vote while this update check is on its way, its answer is already out of date
     call("getState", tok).then(function (st) { if (!busy && asked === seq && tok === S.token) applyState(st); })
-      .catch(function (e) { if (isSession(e) && tok === S.token) onFail(e); });
+      .catch(function (e) {
+        if (tok !== S.token) return;
+        if (isSession(e)) onFail(e);
+        else if (S.booting) status(retryNote(e), true); // still not loaded: the note says why, and it keeps trying
+      });
   }
 
   // ---------- version ----------
   // "v1.0" at the top. Once logged in, it also checks Code.gs has the same version (an older Code.gs sends none).
   function showVersion(server) {
-    var v = $("ver"), cmp = function (a, b) { a = a.split("."); b = b.split("."); for (var i = 0; i < 3; i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d; } return 0; };
+    var v = $("ver"), cmp = function (a, b) { a = a.split("."); b = b.split("."); for (var i = 0; i < 2; i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d; } return 0; };
     var off = server == null ? 0 : !server ? 1 : cmp(VERSION, server);
     v.textContent = "v" + VERSION + (off > 0 ? " · Code.gs out of date" : off < 0 ? " · Index.html out of date" : "");
     v.className = "ver" + (off ? " bad" : "");
@@ -974,12 +1017,26 @@ form.add textarea { resize: vertical; min-height: 44px; }
     $("loginView").hidden = false; $("pinForm").hidden = true; picked = null;
     $("rosterHint").textContent = ""; $("rosterHint").className = "hint";
     $("names").replaceChildren(el("span", { class: "hint", text: "Loading…" }));
+    loadRoster();
+  }
+  // The names to pick from. v2.5.1: if they don't load, the note says so and the booth keeps trying (every 15 seconds,
+  // and whenever you come back to it) until they do: a phone app saved to the home screen has no reload button.
+  var rosterRetry = null, rosterNote = "";
+  function loadRoster() {
+    clearTimeout(rosterRetry); rosterRetry = null;
     call("getRoster").then(function (roster) {
+      if (S.token) return; // logged in meanwhile
+      if (rosterNote && $("rosterHint").textContent === rosterNote) { $("rosterHint").textContent = ""; $("rosterHint").className = "hint"; } // (a "log in again" note stays)
+      rosterNote = "";
       $("names").replaceChildren.apply($("names"), roster.map(function (p) {
         return el("button", { type: "button", "aria-pressed": "false", onclick: function (e) { pick(p, e.currentTarget); } },
           document.createTextNode(p.name), el("small", { text: p.hasPin ? "PIN set" : "new" }));
       }));
-    }).catch(function (e) { $("names").replaceChildren(); $("rosterHint").textContent = "Couldn't reach the booth: " + errText(e); });
+    }).catch(function (e) {
+      if (S.token) return;
+      $("names").replaceChildren(); rosterNote = retryNote(e); loginNote(rosterNote);
+      rosterRetry = setTimeout(loadRoster, 15000);
+    });
   }
   function pick(p, btn) {
     picked = p; firstPin = ""; pinStep = p.hasPin ? "enter" : "choose";
@@ -1027,6 +1084,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.bonus = null; S.pEdit = false; S.rapDirty = false; S.rapOpen = {}; S.bonusTab = "profiles"; S.rapShown = null; S.linkError = "";
     S.weekLimit = 0; S.drip = null; S.newsId = ""; if ($("newsPop").open) $("newsPop").close(); setFull(false);
     S.announce = []; S.announceCopied = false; S.announceHidden = false; announceHint(""); $("announce").hidden = true;
+    S.booting = null; status(null);
     store.set("mmc.token", null); showLogin();
   }
   $("logout").addEventListener("click", logout);
@@ -1040,11 +1098,14 @@ form.add textarea { resize: vertical; min-height: 44px; }
     syncTabs(); resetAdd();
     $("list").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Loading the Booth…" })));
     var tok = S.token;
-    call("getState", tok).then(function (st) { if (tok !== S.token) return; status(null); applyState(st); if (msg) toast(msg); if (st.artLeft) fillArt(); if (st.linkLeft) fillLinks(); })
+    S.booting = msg || true; // until the booth's first state arrives (see applyState), which also shows msg
+    call("getState", tok).then(function (st) { if (tok === S.token) applyState(st); })
       .catch(function (e) {
         if (tok !== S.token) return;
-        if (!isSession(e)) { status("Couldn't load the booth: " + errText(e) + " Refresh the page to try again.", true); return; }
-        logout(); loginNote(errText(e));
+        if (isSession(e)) { logout(); loginNote(errText(e)); return; }
+        // it didn't load: the note says so, and the booth keeps trying (refresh(): every 15 seconds, and whenever you
+        // come back to it); the note goes once it loads. Nothing to say if a later check has loaded it already.
+        if (S.booting) status(retryNote(e), true);
       });
   }
 
@@ -2638,7 +2699,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (S.view === "booth" && S.me) renderQuota(); // a new week starts at Monday 00:00 even if nothing else changed
     if (S.view === "bonus" && !S.pEdit && !S.rapDirty) loadBonus();
   }, 15000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+  // coming back to the booth: check for news right away (and, if the names didn't load, try them again now)
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; refresh(); if (rosterRetry) loadRoster(); });
 })();
 </script>
 </body>

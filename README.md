@@ -10,4 +10,5 @@ Apps Script web app (its `/exec` link is in `config.js`), so the page needs no s
 - `config.js`: `BOOTH_API`, the Apps Script `/exec` link. It stays the same when a new version is deployed.
 - `manifest.webmanifest`, `icons/`: the home-screen name ("Maestro") and logo.
 
-Code.gs must be v2.5 or later (it has `doPost`, which this page calls).
+Code.gs must be v2.5 or later (it has `doPost`, which this page calls). Only the first two numbers of the versions
+have to match: a third one (2.5.1) is a fix to this page alone, so Code.gs stays as it is and needs no new deployment.
