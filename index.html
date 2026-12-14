@@ -240,6 +240,11 @@ form.add textarea { resize: vertical; min-height: 44px; }
 .who { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 2px; border-radius: 999px; white-space: nowrap;
   background: color-mix(in srgb, var(--pc, var(--muted)) 14%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc, var(--muted)) 45%, transparent);
   color: var(--ink); font-weight: 700; font-size: 0.8rem; line-height: 20px; }
+/* v2.5.2: until you grade a song, who shared it is a mystery: a grey "?" in a dashed tag. Your first grade reveals the name. */
+.who.anon { background: none; box-shadow: none; border: 1px dashed var(--muted); padding: 0 8px 0 1px; color: var(--muted); font-style: italic; }
+.who.anon .pav { font-style: normal; }
+@media (prefers-reduced-motion: no-preference) { .who.reveal { animation: reveal .45s cubic-bezier(.2,1.4,.4,1); } }
+@keyframes reveal { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .avatar[class*=" pc"] { background: var(--pc); color: var(--pfg); }
 .tag.old { background: var(--old-bg); color: var(--old-ink); box-shadow: inset 0 0 0 1px var(--old-line); }
 /* v2.5: the drip-feed's songs (Murph's run) are very low priority: a grey tag, and last in Needs My Grade */
@@ -615,7 +620,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
         </div>
         <button class="link" type="button" id="resort" hidden>↻ Update List</button>
       </div>
-      <p class="rule" id="rule"><b>Needs My Grade:</b> songs you haven't graded yet, from newest to oldest. Songs you shared aren't included.</p>
+      <p class="rule" id="rule"><b>Needs My Grade:</b> songs you haven't graded yet, from newest to oldest. Songs you shared aren't included. Who shared each one stays a mystery until you grade it.</p>
       <div class="filterrow"><span class="label" id="byLabel">Shared by</span><div class="chiprow" id="byFilter" role="group" aria-labelledby="byLabel"></div></div>
       <p class="bynote" id="byNote" aria-live="polite" hidden></p>
       <div class="progress" id="crew" role="group" aria-label="Grading progress"></div>
@@ -825,8 +830,11 @@ form.add textarea { resize: vertical; min-height: 44px; }
   function retryNote(e) { return ((e && e.note) || "Couldn't load the booth: " + errText(e).replace(/([^.!?…])$/, "$1.")) + " Trying again…"; }
 
   // The booth's version, shown at the top. Code.gs has the same first two numbers; if they differ, one file wasn't updated.
-  // A third number (2.5.1) is a fix to this page alone: Code.gs stays at 2.5 and needs no new deployment.
-  var VERSION = "2.5.1";
+  // A third number (2.5.1, 2.5.2) is a change to this page alone: Code.gs stays at 2.5 and needs no new deployment.
+  var VERSION = "2.5.2";
+  // The News popup's id: Code.gs's NEWS_ID, plus NEWS_PAGE for a post that comes with a page-only update (v2.5.2), so it
+  // pops up once more without a new Code.gs. Bump NEWS_PAGE for such a post; leave it as it is when NEWS_ID changes.
+  var NEWS_PAGE = "2.5.2";
   var GRADES = [["A+", 100], ["A", 95], ["A-", 92], ["B+", 88], ["B", 85], ["B-", 82], ["C+", 78], ["C", 75], ["C-", 72], ["D", 67], ["F", 64]];
   var GV = {}; GRADES.forEach(function (g) { GV[g[0]] = g[1]; });
   var MIN_VOTES = 3; // a song needs this many votes to be ranked on Top
@@ -884,7 +892,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.weekLimitUp = st.weekLimitCaughtUp || S.weekLimit; // ...once they've graded every song their friends shared
     S.parties = st.parties || [];  // Wrapped party links, newest first
     S.drip = st.drip || null;  // the drip-feed while songs are still held back: { name, held: [when each comes out] }
-    S.newsId = st.newsId || ""; setTimeout(maybeShowNews, 0); // the News tab's newest post pops up once per person
+    S.newsId = st.newsId ? st.newsId + (NEWS_PAGE ? "/" + NEWS_PAGE : "") : ""; setTimeout(maybeShowNews, 0); // the News tab's newest post pops up once per person
     var g = {}, va = {};
     st.grades.forEach(function (x) {
       (g[x.songId] = g[x.songId] || {})[x.name] = x.grade;
@@ -1080,7 +1088,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   }
   function logout() {
     hideTip(); S.by = null; S.token = null; S.me = null; S.sig = null; S.order = { key: null };
-    S.open = {}; S.listen = {}; S.drafts = {}; S.frames = {}; S.url = ""; S.playlist = ""; S.plEdit = false; S.focus = null; S.pend = {};
+    S.open = {}; S.listen = {}; S.drafts = {}; S.frames = {}; S.revealed = {}; S.url = ""; S.playlist = ""; S.plEdit = false; S.focus = null; S.pend = {};
     S.bonus = null; S.pEdit = false; S.rapDirty = false; S.rapOpen = {}; S.bonusTab = "profiles"; S.rapShown = null; S.linkError = "";
     S.weekLimit = 0; S.drip = null; S.newsId = ""; if ($("newsPop").open) $("newsPop").close(); setFull(false);
     S.announce = []; S.announceCopied = false; S.announceHidden = false; announceHint(""); $("announce").hidden = true;
@@ -1347,6 +1355,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (next) va[S.me] = Date.now(); else delete va[S.me];
     S.voteAt = Object.assign({}, S.voteAt); S.voteAt[songId] = va;
     (S.fresh = S.fresh || {})[songId] = 1;
+    if (!cur && next) (S.revealed = S.revealed || {})[songId] = 1; // a first grade: who shared it pops in (once: see songCard)
     if (S.sort === "mine" && next && S.order.ids && S.order.ids[0] !== songId) {
       S.order.ids = [songId].concat(S.order.ids.filter(function (id) { return id !== songId; }));
       S.flash = songId; S.flashQuiet = null; // highlight it at the top and bring it into view
@@ -1399,6 +1408,13 @@ form.add textarea { resize: vertical; min-height: 44px; }
   var pcls = function (n) { var i = S.names.indexOf(n); return i < 0 ? "" : "pc" + (i % 7); };
   var pav = function (n) { return el("span", { class: "pav " + pcls(n), "aria-hidden": "true", text: String(n || "?").charAt(0) }); };
   var Who = function (n) { return n === S.me ? "You" : n; };
+  // v2.5.2: who shared a song stays hidden until you grade it, so nobody's grade leans on whose pick it is. Your own songs
+  // always say you. Clearing your grade hides the name again. byOf(s) is the sharer you can see, or null while it's hidden.
+  // Totals per person (Stats, Profiles, Weekly) still count every song: they never say which song is whose.
+  var knowsBy = function (s) { return s.by === S.me || !!mineOf(s.id); };
+  var byOf = function (s) { return knowsBy(s) ? s.by : null; };
+  var ANON = "Mystery"; // stands in for the name: the "Shared by" tag, and the sharer's own comments
+  var anonTag = function () { return el("span", { class: "who anon", title: "Grade it to see who shared it" }, el("span", { class: "pav", "aria-hidden": "true", text: "?" }), document.createTextNode(ANON)); };
   var toGrade = function () { return S.songs.filter(function (s) { return s.by !== S.me && !s.drip && !mineOf(s.id); }).length; }; // the drip-feed's songs aren't counted
 
   var TAB = { top: "Top", "new": "All", unvoted: "Needs My Grade", mine: "Songs I Voted On" };
@@ -1427,10 +1443,14 @@ form.add textarea { resize: vertical; min-height: 44px; }
   }
   var spotifyHref = function (s) { return s.kind === "search" && s.spotifyId ? "https://open.spotify.com/track/" + s.spotifyId : s.url; };
 
+  // The person picked under "Shared by". Needs My Grade has no "Shared by" buttons (who shared those songs is hidden until
+  // you grade them), so there it's always everyone; the pick comes back on the other tabs.
+  var pickedBy = function () { return S.sort === "unvoted" ? null : S.by; };
+
   // The order the current view would have if it were sorted right now.
   function liveOrder() {
-    var songs = S.songs.slice();
-    if (S.by) songs = songs.filter(function (s) { return s.by === S.by; });
+    var songs = S.songs.slice(), by = pickedBy();
+    if (by) songs = songs.filter(function (s) { return byOf(s) === by; }); // only songs you can see are theirs
     if (S.sort === "unvoted") songs = songs.filter(function (s) { return s.by !== S.me && !mineOf(s.id); });
     var id = function (s) { return s.id; };
     if (S.sort === "mine") { // songs you've graded, newest vote first (changing a grade counts as a new vote)
@@ -1473,30 +1493,33 @@ form.add textarea { resize: vertical; min-height: 44px; }
     box.replaceChildren(el("span", { class: "label", text: "Grading progress" }), rings);
   }
 
-  // For one "Shared by" button: everything that person shared, and of the songs you can grade (not your own), how many you've voted on.
+  // For one "Shared by" button: the songs you can see are that person's (v2.5.2: yours, and theirs once you've graded them),
+  // and of the songs you can grade (not your own), how many you've voted on.
   function byCounts(n) {
-    var songs = n ? S.songs.filter(function (s) { return s.by === n; }) : S.songs;
+    var songs = n ? S.songs.filter(function (s) { return byOf(s) === n; }) : S.songs;
     var can = songs.filter(function (s) { return s.by !== S.me; });
     var voted = can.filter(function (s) { return mineOf(s.id); }).length;
     return { total: songs.length, can: can.length, voted: voted, left: can.length - voted };
   }
-  // Each button's number is how many songs you'll see if you tap it. On Songs I Voted On and Needs My Grade that's only part
-  // of what the person shared, so the button says both: "Orph 5 of 9" = you've voted on 5 of the 9 songs Orph shared.
+  // Each button's number is how many songs you'll see if you tap it: for a friend, the songs of theirs you've graded (the
+  // rest don't say who shared them yet). On Songs I Voted On, Everyone says "5 of 9": you've voted on 5 of the 9 songs your
+  // friends shared. Needs My Grade has no buttons: nothing there says who shared it.
   function renderFilter() {
-    var bf = $("byFilter"), part = S.sort === "mine" || S.sort === "unvoted";
-    bf.parentNode.hidden = !S.songs.length;
+    var bf = $("byFilter"), mine = S.sort === "mine";
+    bf.parentNode.hidden = !S.songs.length || S.sort === "unvoted";
     bf.replaceChildren();
+    if (bf.parentNode.hidden) return;
     [null].concat(S.names).forEach(function (n) {
       var c = byCounts(n), name = n ? Who(n) : "Everyone";
-      var shown = !part ? c.total : S.sort === "mine" ? c.voted : c.left;
-      var whose = n ? n + "'s" : "everyone else's", count = null, says;
-      if (!part) { count = el("b", { text: String(c.total) }); says = (n ? name + " shared " : "") + plural(c.total, "song") + (n ? "" : " in the booth"); }
-      else if (n === S.me) says = "You can't grade your own songs";
-      else if (!c.can) { count = el("b", { text: "0" }); says = n + " hasn't shared any songs yet"; }
-      else {
+      var shown = mine ? c.voted : c.total, count = null, says;
+      if (mine && n === S.me) says = "You can't grade your own songs";
+      else if (mine && !n) {
         count = el("span", {}, el("b", { text: String(shown) }), el("span", { class: "of", text: " of " + c.can }));
-        says = S.sort === "mine" ? "You've voted on " + shown + " of " + whose + " " + plural(c.can, "song")
-          : shown + " of " + whose + " " + plural(c.can, "song") + (shown === 1 ? " still needs" : " still need") + " your grade";
+        says = "You've voted on " + shown + " of everyone else's " + plural(c.can, "song");
+      } else {
+        count = el("b", { text: String(shown) });
+        says = !n ? plural(c.total, "song") + " in the booth" : n === S.me ? "You shared " + plural(c.total, "song")
+          : "You've graded " + plural(shown, "song") + " " + n + " shared";
       }
       bf.append(el("button", { type: "button", "aria-pressed": String(S.by === n), class: (shown ? "" : "dim") + (n ? " withav" : ""), title: says, "aria-label": name + ": " + says,
         onclick: function (e) { S.by = n; render(); var b = e.currentTarget; b.scrollIntoView && b.scrollIntoView({ block: "nearest", inline: "nearest" }); } },
@@ -1509,26 +1532,17 @@ form.add textarea { resize: vertical; min-height: 44px; }
       else { var d = picked.getBoundingClientRect().left - bf.getBoundingClientRect().left; if (d < 0 || d + picked.offsetWidth > bf.clientWidth) bf.scrollLeft += d - 8; }
     }
   }
-  // Under the buttons, once someone is picked: what they shared and where those songs are, in words.
-  // The part about the other tab is a link there, keeping the same person picked.
+  // Under the buttons, once someone is picked: what the list shows, in words. For a friend that's only the songs of theirs
+  // you've graded (v2.5.2), so on All and Top it says why. (No per-person "still need your grade" count: that would point
+  // at which songs in Needs My Grade are theirs.)
   function renderByNote() {
-    var box = $("byNote"), n = S.by, c = n ? byCounts(n) : null;
-    var show = !!(n && c.total) && !(n === S.me && (S.sort === "mine" || S.sort === "unvoted")); // there, the empty list already explains
+    var box = $("byNote"), n = pickedBy(), c = n ? byCounts(n) : null;
+    var show = !!(n && c.total) && !(n === S.me && S.sort === "mine"); // there, the empty list already explains
     box.hidden = !show;
     if (!show) { box.replaceChildren(); return; }
     if (n === S.me) { box.replaceChildren(document.createTextNode("You shared " + plural(c.total, "song") + ". Your friends grade them.")); return; }
-    var go = function (sort, label) {
-      return S.sort === sort ? el("b", { text: label })
-        : el("button", { class: "link", type: "button", text: label, onclick: function () { setSort(sort); render(); } });
-    };
-    var one = c.total === 1;
-    var voted = go("mine", !c.left ? (one ? "you've voted on it" : "you've voted on all " + c.total) : "you've voted on " + c.voted);
-    var left = go("unvoted", !c.voted ? (one ? "it still needs your grade" : "all " + c.total + " still need your grade")
-      : c.left + (c.left === 1 ? " still needs" : " still need") + " your grade");
-    var parts = [document.createTextNode(n + " shared " + plural(c.total, "song") + ": ")];
-    if (c.voted && c.left) parts.push(voted, document.createTextNode(", and "), left); else parts.push(c.voted ? voted : left);
-    parts.push(document.createTextNode("."));
-    box.replaceChildren.apply(box, parts);
+    box.replaceChildren(document.createTextNode("You've graded " + plural(c.total, "song") + " " + n + " shared." +
+      (S.sort === "mine" ? "" : " A song shows who shared it once you've graded it.")));
   }
 
   function render() {
@@ -1544,7 +1558,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
     // Keep the order you're looking at: cards don't jump or vanish while you grade.
     // The list re-sorts when you switch tabs or filters, tap the current tab, or tap "Update list".
-    var key = S.sort + "|" + (S.by || ""), live = liveOrder();
+    var key = S.sort + "|" + (pickedBy() || ""), live = liveOrder();
     var byId = {}; S.songs.forEach(function (s) { byId[s.id] = s; });
     if (S.order.key !== key) S.order = { key: key, ids: live.ids.slice(), ranked: live.ranked.slice() };
     else {
@@ -1562,7 +1576,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     $("resort").hidden = !stale || (S.sort === "unvoted" && !live.ids.length);
     $("resort").textContent = { top: "↻ Update Ranking", unvoted: "↻ Clear Graded Songs" }[S.sort] || "↻ Update List";
     // every tab gets a note in the same format: the tab's name, then how its songs are sorted
-    var rule = { unvoted: ["Needs My Grade:", " songs you haven't graded yet, from newest to oldest. Songs you shared aren't included."],
+    var rule = { unvoted: ["Needs My Grade:", " songs you haven't graded yet, from newest to oldest. Songs you shared aren't included. Who shared each one stays a mystery until you grade it."],
       mine: ["Songs I Voted On:", " from your newest vote to your oldest. Change a grade and it moves to the top."],
       top: ["Top:", " from highest average to lowest. A song needs 3+ votes to be ranked."],
       "new": ["All:", " every song, from newest to oldest."] }[S.sort];
@@ -1572,14 +1586,19 @@ form.add textarea { resize: vertical; min-height: 44px; }
     var list = $("list");
     list.classList.toggle("ranked", S.sort === "top");
     if (!ids.length) {
-      var scope = S.by ? S.songs.filter(function (s) { return s.by === S.by; }) : S.songs;
-      var whose = S.by === S.me ? "you" : S.by, head, body, next = null;
-      if ((S.sort === "unvoted" || S.sort === "mine") && S.by === S.me && scope.length) { head = "These Are Your Songs"; body = "You can't grade songs you shared. Your friends grade them.";
-        next = S.sort === "mine" ? ["Show All Songs I Voted On", function () { S.by = null; render(); }] : ["Show Songs to Grade", function () { S.by = null; render(); }]; }
-      else if (S.sort === "mine" && scope.some(function (s) { return s.by !== S.me; })) { head = "No Votes Yet"; body = S.by ? "You haven't graded any of " + S.by + "'s songs yet." : "Songs you grade show up here, newest vote first.";
-        next = ["Start Grading", function () { setSort("unvoted"); render(); }]; } // keeps the person picked
-      else if (S.sort === "unvoted" && scope.some(function (s) { return s.by !== S.me; })) { head = "You're All Caught Up"; body = S.by ? "You've graded every song " + whose + " shared." : "You've graded every song your friends shared."; next = ["See the Top Songs", function () { S.by = null; setSort("top"); render(); }]; }
-      else if (S.by) { head = "Nothing from " + (whose === "you" ? "You" : whose) + " Yet"; body = whose === "you" ? "Paste a Spotify link above to share your first song." : S.by + " hasn't shared any songs yet."; }
+      // (scope: everything the picked person shared, including songs that don't say so yet)
+      var by = pickedBy(), scope = by ? S.songs.filter(function (s) { return s.by === by; }) : S.songs;
+      var whose = by === S.me ? "you" : by, head, body, next = null;
+      var startGrading = ["Start Grading", function () { setSort("unvoted"); render(); }]; // the person stays picked for the other tabs
+      if (S.sort === "mine" && by === S.me && scope.length) { head = "These Are Your Songs"; body = "You can't grade songs you shared. Your friends grade them.";
+        next = ["Show All Songs I Voted On", function () { S.by = null; render(); }]; }
+      else if (S.sort === "mine" && scope.some(function (s) { return s.by !== S.me; })) { head = "No Votes Yet"; body = by ? "You haven't graded any of " + by + "'s songs yet." : "Songs you grade show up here, newest vote first.";
+        next = startGrading; }
+      else if (S.sort === "unvoted" && scope.some(function (s) { return s.by !== S.me; })) { head = "You're All Caught Up"; body = "You've graded every song your friends shared."; next = ["See the Top Songs", function () { S.by = null; setSort("top"); render(); }]; }
+      // All or Top, a friend picked: they've shared songs, but none you've graded, so none says it's theirs yet
+      else if (by && by !== S.me && scope.length) { head = by + "'s Songs Are Still a Mystery"; body = "A song shows who shared it once you've graded it. Grade some songs and " + by + "'s will turn up here.";
+        next = startGrading; }
+      else if (by) { head = "Nothing from " + (whose === "you" ? "You" : whose) + " Yet"; body = whose === "you" ? "Paste a Spotify link above to share your first song." : by + " hasn't shared any songs yet."; }
       else { head = "No Songs Yet"; body = "Paste a Spotify link above to get things started."; }
       list.replaceChildren(el("div", { class: "empty" }, el("strong", { text: head }), document.createTextNode(body),
         next ? el("div", {}, el("button", { class: "btn", type: "button", text: next[0], onclick: next[1] })) : null));
@@ -1607,6 +1626,9 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
   function songCard(s, rank) {
     var st = statsOf(s.id), mine = mineOf(s.id), m = S.grades[s.id] || {}, own = s.by === S.me;
+    // v2.5.2: until you grade it, the "Shared by" tag says Mystery, and so do the sharer's own comments on it
+    var by = byOf(s), author = function (n) { return !by && n === s.by ? ANON : Who(n); };
+    var pop = !!(S.revealed && S.revealed[s.id]); if (pop) delete S.revealed[s.id]; // just revealed: pops in on this draw only
     var coms = S.comments.filter(function (c) { return c.songId === s.id; }).sort(function (a, b) { return a.at - b.at; });
     var isOpen = !!S.open[s.id], listening = !!S.listen[s.id], src = embedSrc(s);
     var graders = S.names.filter(function (n) { return m[n]; }).sort(function (a, b) { return GV[m[b]] - GV[m[a]]; });
@@ -1624,11 +1646,12 @@ form.add textarea { resize: vertical; min-height: 44px; }
           s.artist ? el("div", { class: "artist", text: s.artist }) : null,
           el("div", { class: "meta" },
             el("span", { class: "sharedby" }, el("span", { text: "Shared by" }),
-              el("span", { class: "who " + pcls(s.by), title: (s.by === S.me ? "You" : s.by) + " shared this song" }, pav(s.by), document.createTextNode(Who(s.by)))),
+              by ? el("span", { class: "who " + pcls(by) + (pop ? " reveal" : ""), title: (by === S.me ? "You" : by) + " shared this song" }, pav(by), document.createTextNode(Who(by)))
+                : anonTag()),
             s.kind === "search" ? null : el("span", { class: "when", text: ago(s.at) }),
             (s.kind === "album" || s.kind === "playlist" || s.kind === "episode") ? el("span", { class: "tag", text: s.kind }) : null,
             s.kind === "search" ? el("span", { class: "tag old", title: "Imported from the spreadsheet you used before the booth", text: "Old sheet" }) : null,
-            s.drip ? el("span", { class: "tag low", title: "From " + s.by + "'s drip-feed: grade it whenever. It doesn't count toward being caught up.", text: "💤 Very low priority" }) : null))),
+            s.drip ? el("span", { class: "tag low", title: "From " + (by ? by + "'s" : "the") + " drip-feed: grade it whenever. It doesn't count toward being caught up.", text: "💤 Very low priority" }) : null))),
       el("div", { class: "grade" + (st.n ? "" : " none"), style: gstyle(st.n ? st.letter : null), title: st.n ? "Average " + st.avg.toFixed(1) + " out of 100 from " + st.n + " vote" + (st.n === 1 ? "" : "s") : "No votes yet" },
         el("div", { class: "disc" + (S.fresh && S.fresh[s.id] ? " fresh" : "") }, el("span", { class: "lbl", text: st.letter })),
         st.n ? el("span", { class: "gpa" }, el("b", { text: st.avg.toFixed(1) }), el("span", { text: st.n + " vote" + (st.n === 1 ? "" : "s") }))
@@ -1661,7 +1684,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (!isOpen && coms.length) {
       var last = coms[coms.length - 1];
       card.append(el("button", { class: "lastc", type: "button", onclick: openComments, title: "Open comments" },
-        el("b", { text: Who(last.name) + ": " }), document.createTextNode(last.text)));
+        el("b", { text: author(last.name) + ": " }), document.createTextNode(last.text)));
     }
     if (listening && src) {
       // Keep the player alive across re-renders so playback doesn't restart.
@@ -1680,7 +1703,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
       var box = el("div", { class: "comments" });
       coms.forEach(function (c) {
         box.append(el("div", { class: "c" },
-          el("b", { text: Who(c.name) }), el("time", { text: ago(c.at) }),
+          el("b", { text: author(c.name) }), el("time", { text: ago(c.at) }),
           c.name === S.me ? el("button", { class: "x", type: "button", onclick: function () { act("deleteComment", [c.id]).catch(function () {}); }, text: "Delete" }) : el("span"),
           el("p", { text: c.text })));
       });
@@ -1693,10 +1716,12 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
   // ---------- v2.4: the drip-feed notice (Songs tab) and calendar (Weekly tab) ----------
   // News: what changed, in plain words. The newest post also pops up once for each person, the first time they open
-  // the booth after the update (remembered on this phone). Code.gs sends the post's id (NEWS_ID).
+  // the booth after the update (remembered on this phone). Code.gs sends the post's id (NEWS_ID); NEWS_PAGE is added to it.
   function newsPost(box, inPopup) {
     var d = S.drip, lim = S.weekLimit || 1, up = Math.max(lim, S.weekLimitUp || 0), who = d ? d.name : "Murph", mine = who === S.me;
     var items = [
+      ["🤫", "Mystery Picks", "Songs don't say who shared them until you've graded them, so every pick gets a fair hearing. Grade one and the name pops up. " +
+        "Until then it says Mystery, on the song and on its sharer's comments."],
       ["3️⃣", up > lim ? plural(lim, "Song") + " a Week, or " + up + " if You're Caught Up" : plural(lim, "Song") + " a Week",
         "Everyone can share " + plural(lim, "song") + " a week, Monday to Monday." + (up > lim ? " Grade every song your friends shared (nothing left in Needs My Grade) and you can share up to " + up + " that week." : "") +
         " Removing a song you shared this week still gives you its spot back."],
@@ -1706,7 +1731,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     ];
     var ul = el("ul");
     items.forEach(function (x) { var li = el("li"); var t = el("div"); t.append(el("b", { text: x[1] }), el("span", { class: "t", text: x[2] })); li.append(el("span", { class: "ic", "aria-hidden": "true", text: x[0] }), t); ul.append(li); });
-    box.replaceChildren(el("div", { class: "when", text: "News · December 2026 · v2.5" }), el("h2", { id: inPopup ? "newsPopTitle" : "", text: "New Rules for the Booth" }), ul);
+    box.replaceChildren(el("div", { class: "when", text: "News · December 2026 · v2.5.2" }), el("h2", { id: inPopup ? "newsPopTitle" : "", text: "New Rules for the Booth" }), ul);
     if (inPopup) {
       var btns = el("div", { class: "btns" });
       btns.append(el("button", { class: "ghost", type: "button", id: "newsPopOk", text: "Got It", onclick: function () { closeNews(); } }),
@@ -1831,9 +1856,12 @@ form.add textarea { resize: vertical; min-height: 44px; }
       var vals = who_.map(function (n) { return GV[m[n]]; });
       var n = vals.length, avg = n ? vals.reduce(function (t, v) { return t + v; }, 0) / n : null;
       var sd = n > 1 ? Math.sqrt(vals.reduce(function (t, v) { return t + (v - avg) * (v - avg); }, 0) / n) : null;
-      return { s: s, m: m, n: n, avg: avg, sd: sd, graders: who_ };
+      // by: who shared it, as far as you can see (null until you grade it). Totals per person use s.by: they don't say which song.
+      return { s: s, m: m, n: n, avg: avg, sd: sd, graders: who_, by: byOf(s) };
     });
   }
+  // "Del's pick", "your pick", or "mystery pick" while you haven't graded it (them: a name, never "your", for the group chat report)
+  var pickOf = function (r, them) { return !r.by ? "mystery pick" : !them && r.by === S.me ? "your pick" : r.by + "'s pick"; };
   var mean = function (a) { return a.length ? a.reduce(function (t, v) { return t + v; }, 0) / a.length : null; };
   var gradeList = function (r) { return r.graders.slice().sort(function (a, b) { return GV[r.m[b]] - GV[r.m[a]]; }).map(function (n) { return r.m[n] + " " + n; }).join(" · "); };
 
@@ -1891,7 +1919,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
   function scopes(focus) {
     var they = focus === S.me ? "you" : focus;
     var lines = {
-      scopeSongs: focus ? "Songs " + they + " shared are in color; everyone else's are faded." : "Every song with 2+ votes.",
+      scopeSongs: !focus ? "Every song with 2+ votes." : focus === S.me ? "Songs you shared are in color; everyone else's are faded."
+        : "Songs " + focus + " shared that you've graded are in color; the rest are faded.", // (v2.5.2: the others don't say whose they are yet)
       scopePeople: focus ? (focus === S.me ? "You're" : focus + " is") + " highlighted; everyone else is faded." : "Everyone with enough votes to place.",
       scopeHeat: focus ? "Only the pairs with " + they + " are in color." : "Every pair with 3+ songs in common.",
       scopeDist: focus ? "Only the votes " + they + " gave." : "Every vote, from everyone."
@@ -1941,7 +1970,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (ranked.length) {
       var t1 = ranked[0];
       kpi({ label: "Top song", value: t1.s.title, small: true, letter: nearest(t1.avg), tint: gstyle(nearest(t1.avg)),
-        detail: t1.avg.toFixed(1) + " · " + t1.n + "\u00a0votes · " + who(t1.s.by) + "'s\u00a0pick" });
+        detail: t1.avg.toFixed(1) + " · " + t1.n + "\u00a0votes · " + pickOf(t1).replace(/ /g, "\u00a0") });
     } else kpi({ label: "Top song", value: "–", detail: "needs " + MIN_VOTES + "+ votes" });
     if (divisive) {
       var dl = divisive.graders.map(function (n) { return divisive.m[n]; });
@@ -1982,15 +2011,16 @@ form.add textarea { resize: vertical; min-height: 44px; }
       detail: others ? "on " + given.length + " of the " + others + " songs others shared" : "" });
     score("Grade " + they + (me ? " give" : " gives"), gives, "on average · " + rank + group, "no votes yet");
     score("Score " + whose + " songs get", gets, "from " + plural(got.length, "vote") + " · " + group, mine.length ? "no votes on them yet" : "no songs yet");
-    var top = ranked[0];
+    // their top song (and most argued-about one) among the songs you can see are theirs: the rest stay a mystery until you grade them
+    var seen = ranked.filter(function (r) { return r.by === n; }), top = seen[0];
     if (top) kpi({ label: Whose + " top song", value: top.s.title, small: true, letter: nearest(top.avg), tint: gstyle(nearest(top.avg)),
-      detail: top.avg.toFixed(1) + " · " + top.n + "\u00a0votes" });
-    else kpi({ label: Whose + " top song", value: "–", detail: mine.length ? "a song needs " + MIN_VOTES + "+ votes" : "no songs yet" });
+      detail: top.avg.toFixed(1) + " · " + top.n + "\u00a0votes" + (seen.length < ranked.length ? " · of the ones you've graded" : "") });
+    else kpi({ label: Whose + " top song", value: "–", detail: ranked.length ? "a mystery until you've graded it" : mine.length ? "a song needs " + MIN_VOTES + "+ votes" : "no songs yet" });
     var tm = tasteMatch(rows, n);
     var pair = function (p, tag) { return el("div", { class: "kpair" }, pav(p.other), el("b", { text: Who(p.other) }), el("span", { text: tag + " · " + p.gap.toFixed(1) + "\u00a0pts\u00a0apart" })); };
     if (tm.twin) kpi({ label: Whose + " taste match", body: el("div", { class: "kpairs" }, pair(tm.twin, "most alike"), tm.opp ? pair(tm.opp, "least alike") : null) });
     else kpi({ label: Whose + " taste match", value: "–", detail: "needs 5+ songs graded in common with someone" });
-    var argued = ranked.length >= 2 ? ranked.slice().sort(function (a, b) { return b.sd - a.sd; })[0] : null;
+    var argued = seen.length >= 2 ? seen.slice().sort(function (a, b) { return b.sd - a.sd; })[0] : null;
     return { best: top || null, divisive: argued && argued.sd > 0 ? argued : null };
   }
   // Who grades most like n, and least like n (average gap on songs they both graded; 5+ songs in common).
@@ -2084,8 +2114,10 @@ form.add textarea { resize: vertical; min-height: 44px; }
     var data = rows.filter(function (r) { return r.n >= 2; });
     var box = $("songsPlot");
     var lg = $("songsLegend"); lg.replaceChildren();
-    var mine = focus ? data.filter(function (r) { return r.s.by === focus; }).length : 0;
-    gradeKey(lg, focus && !mine ? (focus === S.me ? "You haven't" : focus + " hasn't") + " shared a song with 2+ grades yet" : "Dot color = average grade"); // the "Showing" label says what's faded
+    // with a person picked, their songs are the ones you can see are theirs (v2.5.2: the rest stay a mystery until you grade them)
+    var mine = focus ? data.filter(function (r) { return r.by === focus; }).length : 0, hid = focus && !mine && data.some(function (r) { return r.s.by === focus; });
+    gradeKey(lg, hid ? "Songs " + focus + " shared show up in color once you've graded them"
+      : focus && !mine ? (focus === S.me ? "You haven't" : focus + " hasn't") + " shared a song with 2+ grades yet" : "Dot color = average grade"); // the "Showing" label says what's faded
     if (!data.length) { box.replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Not Enough Grades Yet" }), "Songs show up here once 2 people have graded them.")); $("songsTable").replaceChildren(); return; }
     var narrow = (box.clientWidth || 600) < 520;
     var f = plotFrame(box, narrow ? 440 : 350, MARGIN); // taller on phones so dots (and their name tags) spread out
@@ -2097,7 +2129,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     var mx = mean(data.map(function (r) { return r.avg; })), my = mean(data.map(function (r) { return r.sd; }));
     averageLines(f, a, mx, my);
     // with a person picked, the symbols go on that person's songs: ★ their best, ⚡ their most argued-about, and their corner extremes
-    var pool = focus ? data.filter(function (r) { return r.s.by === focus; }) : data;
+    var pool = focus ? data.filter(function (r) { return r.by === focus; }) : data;
     var picks = standouts(pool, best, divisive, mx, my, data), badgeOf = {}, shown = picks;
     picks.forEach(function (p) { badgeOf[p.r.s.id] = p.b; });
     var wl = focus === S.me ? "your" : focus + "'s", Wu = focus === S.me ? "Your" : focus + "'s";
@@ -2108,16 +2140,16 @@ form.add textarea { resize: vertical; min-height: 44px; }
       return b.why;
     };
     var cornerBoxes = corners(f, "Divisive misses", "Divisive hits", "Agreed misses", "Crowd favorites");
-    var ordered = data.slice().sort(function (x, y) { return (x.s.by === focus) - (y.s.by === focus); });
+    var ordered = data.slice().sort(function (x, y) { return (x.by === focus) - (y.by === focus); });
     ordered.forEach(function (r) {
-      var on = !focus || r.s.by === focus, L = nearest(r.avg), badge = badgeOf[r.s.id];
+      var on = !focus || r.by === focus, L = nearest(r.avg), badge = badgeOf[r.s.id];
       var g = sv("g", { class: "mark" + (on ? "" : " faded") }, f.svg);
       var cx = a.sx(r.avg), cy = a.sy(r.sd);
       sv("circle", { class: "dot", cx: cx, cy: cy, r: on && focus ? 6.5 : 5.5, style: on ? gstyle(L) + ";fill:var(--gc)" : "fill:var(--dotmuted)" }, g);
       var hit = sv("circle", { class: "hit", cx: cx, cy: cy, r: 12 }, g);
       hit.setAttribute("aria-label", (badge ? bname(badge) + ": " : "") + r.s.title + ", average " + r.avg.toFixed(1));
       bindTip(hit, [r.avg.toFixed(1) + " avg score (" + L + ") · ±" + r.sd.toFixed(1) + " pts disagreement", (badge ? badge.sym + " " : "") + r.s.title + (r.s.artist ? " — " + r.s.artist : ""),
-        badge ? bname(badge) + ": " + bwhy(badge) : null, "Shared by " + who(r.s.by) + " · " + r.n + " votes", gradeList(r)], g);
+        badge ? bname(badge) + ": " + bwhy(badge) : null, (r.by ? "Shared by " + who(r.by) : "Mystery pick (grade it to see whose)") + " · " + r.n + " votes", gradeList(r)], g);
     });
     // Standouts: a ring on the dot and a name tag beside it.
     var dotBoxes = data.map(function (r) { var cx = a.sx(r.avg), cy = a.sy(r.sd); return [cx - 6, cy - 6, cx + 6, cy + 6]; });
@@ -2131,7 +2163,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     var tb = el("tbody");
     data.slice().sort(function (x, y) { return y.avg - x.avg; }).forEach(function (r) {
       var badge = badgeOf[r.s.id];
-      tb.append(el("tr", {}, el("td", { text: (badge ? badge.sym + " " : "") + r.s.title + (r.s.artist ? " — " + r.s.artist : "") }), el("td", { class: "num" }, document.createTextNode(r.avg.toFixed(1) + " "), pill(nearest(r.avg))), el("td", { class: "num", text: "±" + r.sd.toFixed(1) + " pts" }), el("td", { text: r.s.by }), el("td", { text: gradeList(r) })));
+      tb.append(el("tr", {}, el("td", { text: (badge ? badge.sym + " " : "") + r.s.title + (r.s.artist ? " — " + r.s.artist : "") }), el("td", { class: "num" }, document.createTextNode(r.avg.toFixed(1) + " "), pill(nearest(r.avg))), el("td", { class: "num", text: "±" + r.sd.toFixed(1) + " pts" }), el("td", { text: r.by || ANON }), el("td", { text: gradeList(r) })));
     });
     tbl.append(tb); $("songsTable").replaceChildren(tbl);
   }
@@ -2341,6 +2373,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   }
 
   // The plain-text report pasted into the group chat. It uses everyone's names (no "you"): it's posted for the group.
+  // v2.5.2: a song you haven't graded says "mystery pick" instead of who shared it, as everywhere else in the booth.
   function reportText(d, links) {
     var L = [], line = function (s) { L.push(s); };
     var song = function (r) { return r.s.title + (r.s.artist ? " — " + r.s.artist : ""); };
@@ -2352,18 +2385,18 @@ form.add textarea { resize: vertical; min-height: 44px; }
     line((d.rows.length ? "🆕 " + plural(d.rows.length, "new song") : "😴 No new songs") + " · 🗳️ " + plural(d.votes.length, "vote") + " · 💬 " + plural(d.comments, "comment"));
     if (d.top || d.divisive) {
       line("");
-      if (d.top) line("🏆 Song of the week: " + song(d.top) + " (" + d.top.s.by + "'s pick), " + nearest(d.top.avg) + " " + d.top.avg.toFixed(1) + " from " + d.top.n + " votes");
-      if (d.divisive) line("⚡ Most divisive: " + song(d.divisive) + " (" + d.divisive.s.by + "'s pick), grades from " + range(d.divisive));
-      if (d.bottom && d.bottom !== d.top) line("📉 Bottom of the week: " + song(d.bottom) + " (" + d.bottom.s.by + "'s pick), " + nearest(d.bottom.avg) + " " + d.bottom.avg.toFixed(1));
+      if (d.top) line("🏆 Song of the week: " + song(d.top) + " (" + pickOf(d.top, true) + "), " + nearest(d.top.avg) + " " + d.top.avg.toFixed(1) + " from " + d.top.n + " votes");
+      if (d.divisive) line("⚡ Most divisive: " + song(d.divisive) + " (" + pickOf(d.divisive, true) + "), grades from " + range(d.divisive));
+      if (d.bottom && d.bottom !== d.top) line("📉 Bottom of the week: " + song(d.bottom) + " (" + pickOf(d.bottom, true) + "), " + nearest(d.bottom.avg) + " " + d.bottom.avg.toFixed(1));
     }
     if (d.rows.length) {
       line("");
       if (d.ranked.length) {
         line("📋 New this week, best first");
-        d.ranked.forEach(function (r, i) { line((i + 1) + ". [" + nearest(r.avg) + "] " + song(r) + " (" + r.s.by + ") · " + r.avg.toFixed(1) + ", " + r.n + " votes"); url(r); });
+        d.ranked.forEach(function (r, i) { line((i + 1) + ". [" + nearest(r.avg) + "] " + song(r) + " (" + (r.by || "mystery pick") + ") · " + r.avg.toFixed(1) + ", " + r.n + " votes"); url(r); });
         if (d.unranked.length) line("Not ranked yet (a song needs " + MIN_VOTES + " votes):");
       } else line("📋 New this week (ranked once a song has " + MIN_VOTES + " votes)");
-      d.unranked.forEach(function (r) { line("• " + song(r) + " (" + r.s.by + ") · " + (r.n ? plural(r.n, "vote") : "no votes yet")); url(r); });
+      d.unranked.forEach(function (r) { line("• " + song(r) + " (" + (r.by || "mystery pick") + ") · " + (r.n ? plural(r.n, "vote") : "no votes yet")); url(r); });
     }
     var voters = d.people.filter(function (p) { return p.votes; }).sort(function (a, b) { return b.votes - a.votes; });
     var graders = d.people.filter(function (p) { return p.votes >= 3; }).sort(function (a, b) { return b.avg - a.avg; });
@@ -2422,7 +2455,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     tile(k, { label: "New songs' average", value: d.avg != null ? d.avg.toFixed(1) : "–", letter: d.avg != null ? nearest(d.avg) : null,
       tint: d.avg != null ? gstyle(nearest(d.avg)) : null, detail: d.onNew ? "from " + plural(d.onNew, "vote") : "no votes yet" });
     if (d.top) tile(k, { label: "Song of the week", value: d.top.s.title, small: true, letter: nearest(d.top.avg), tint: gstyle(nearest(d.top.avg)),
-      detail: d.top.avg.toFixed(1) + " · " + d.top.n + " votes · " + who(d.top.s.by) + "'s pick" });
+      detail: d.top.avg.toFixed(1) + " · " + d.top.n + " votes · " + pickOf(d.top).replace(/ /g, " ") });
     else tile(k, { label: "Song of the week", value: "–", detail: "a new song needs " + MIN_VOTES + "+ votes" });
 
     $("reportLinks").checked = !!S.reportLinks;
