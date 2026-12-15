@@ -87,8 +87,10 @@ button { cursor: pointer; }
 
 /* main navigation: two big tabs, unlike the small sort pills below */
 #booth, #boothView { display: flex; flex-direction: column; gap: 14px; }
-.views { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
-.views button { border: 0; background: none; padding: 10px 2px; border-radius: 10px; color: var(--muted); font-weight: 700; font-size: clamp(0.8rem, 3.6vw, 0.95rem); white-space: nowrap; }
+/* v2.6: six tabs (the Cup's is new), still one row on a 320 px phone */
+.views { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.views.five { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* the Cup turned off in Code.gs: its tab is hidden */
+.views button { border: 0; background: none; padding: 10px 0; border-radius: 10px; color: var(--muted); font-weight: 700; font-size: clamp(0.74rem, 3.4vw, 0.95rem); white-space: nowrap; letter-spacing: -0.01em; }
 .views button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
 /* share a song: one field until there's a link to add */
@@ -529,6 +531,103 @@ form.add textarea { resize: vertical; min-height: 44px; }
 .raplists summary .sub2 { font-weight: 400; color: var(--muted); font-size: 0.82rem; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
 .raplists ol { margin: 8px 0 2px; padding-left: 1.7em; }
 .raplists li { padding: 1px 0; }
+
+/* ---------- v2.6: the Weekly Cup ---------- */
+:root { --gold: #E0B23A; --gold-ink: #7A5600; --gold-soft: #FFF6DC; --gold-line: #EBCB7F; --medal-ink: #2B2100; }
+@media (prefers-color-scheme: dark) { :root { --gold: #F2C94C; --gold-ink: #F2C94C; --gold-soft: #33290F; --gold-line: #6B5420; } }
+#cupView { display: flex; flex-direction: column; gap: 14px; }
+.cup .eyebrow, .champcard .eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-ink); }
+.cup h2 { font-size: 1.3rem; }
+.cup h3 { margin: 6px 0 0; font-family: var(--display); font-size: 1rem; }
+.cup .lead { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.cup .lead b { color: var(--ink); }
+.cupwhen { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.84rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cupwhen span { display: inline-flex; align-items: center; gap: 5px; }
+.cupwhen .done { color: var(--good-ink); }
+.cup .btnrow .link { padding-left: 0; }
+/* a Cup's four steps, the current one ringed */
+.steps4 { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.steps4 li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; padding: 0 2px; }
+.steps4 li + li::before { content: ""; position: absolute; top: 11px; left: -50%; right: 50%; height: 2px; background: var(--line); }
+.steps4 li.done::before, .steps4 li.now::before { background: var(--gold); }
+.steps4 .pt { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line);
+  font: 800 0.72rem/1 var(--display); color: var(--muted); }
+.steps4 li.done .pt { background: var(--gold); border-color: var(--gold); color: var(--medal-ink); }
+.steps4 li.done .pt::after { content: ""; box-sizing: content-box; width: 8px; height: 4px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: translateY(-1px) rotate(-45deg); }
+.steps4 li.now .pt { border-color: var(--gold); color: var(--gold-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 28%, transparent); }
+.steps4 b { font-size: 0.76rem; line-height: 1.2; }
+.steps4 li.now b { color: var(--gold-ink); }
+.steps4 small { font-size: 0.68rem; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Round 1: the entries are song cards, best first; a line marks who makes the final */
+.divider.cut { color: var(--gold-ink); }
+.divider.cut::before, .divider.cut::after { height: 0; background: none; border-top: 1.5px dashed var(--gold); }
+/* the final: one row per finalist, with a Pick button */
+.ballot { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ballot li { --art: 64px; display: grid; grid-template-columns: var(--art) minmax(0, 1fr); gap: 10px 12px; align-items: center; background: var(--paper);
+  border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; }
+.ballot li.mine { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--card)); }
+.ballot li.gone { opacity: 0.6; }
+.cupt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cupt > b { font-family: var(--display); font-weight: 800; font-size: 1.05rem; line-height: 1.2; overflow-wrap: break-word; }
+.cupt > span { color: var(--muted); font-size: 0.88rem; line-height: 1.3; overflow-wrap: break-word; }
+.cupt > small { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.ballot .acts { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ballot .acts .pick { margin-left: auto; }
+.ballot .acts .yours { margin-left: auto; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.btn.picked { background: var(--gold); color: var(--medal-ink); }
+.ballot .embed { grid-column: 1 / -1; }
+.pickedby { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 0.84rem; color: var(--muted); }
+.pickedby .pav.off { opacity: 0.22; }
+.pickedby .label { margin-right: 3px; }
+.cupout { margin: 0; font-size: 0.82rem; color: var(--muted); }
+/* the champion */
+.cup.crowned, .champcard { border: 2px solid var(--gold); background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 16%, var(--card)), var(--card) 62%); }
+.champ { --art: 92px; display: grid; grid-template-columns: var(--art) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
+.champ .cover .crown { position: absolute; top: -17px; left: -11px; font-size: 1.6rem; line-height: 1; transform: rotate(-22deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.champ .cupt > b { font-size: 1.3rem; line-height: 1.12; }
+.champ .cupt > small { font-size: 0.82rem; color: var(--ink); }
+/* results: rank, cover, song, and picks or grade */
+.cuprows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.cuprows li { --art: 40px; display: grid; grid-template-columns: 26px var(--art) minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; }
+.cuprows .rk { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in srgb, var(--line) 80%, var(--card)); color: var(--ink);
+  font: 800 0.82rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.cuprows li.g1 .rk { background: #E0B23A; color: #2B2100; }
+.cuprows li.g2 .rk { background: #AEB7C4; color: #1B2230; }
+.cuprows li.g3 .rk { background: #C98A52; color: #2A1606; }
+.cuprows .art, .cupnext .art { border-radius: 8px; box-shadow: none; }
+.cuprows .art.ph, .cupnext .art.ph, .ballot .art.ph, .champ .art.ph { font-size: 1.1rem; }
+.cuprows .cupt > b { font-family: var(--body); font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
+.cuprows .cupt > span { font-size: 0.8rem; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.cuprows .r { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 0.76rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cuprows .r b { font-size: 0.95rem; color: var(--ink); }
+.cuprows .voters { grid-column: 3 / -1; display: flex; gap: 3px; flex-wrap: wrap; }
+.cuprows li.out { opacity: 0.7; }
+.who.sm { font-size: 0.74rem; line-height: 18px; padding-right: 7px; }
+.who.sm .pav { width: 16px; height: 16px; font-size: 0.58rem; }
+/* this week's entries */
+.cupnext { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cupnext li { --art: 44px; display: grid; grid-template-columns: var(--art) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.cupnext .cupt > b { font-family: var(--body); font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
+.cupnext .cupt > span { font-size: 0.8rem; }
+.cupnext .r { display: flex; align-items: center; gap: 6px; }
+.cupnext .link { font-size: 0.82rem; }
+.cupyou { margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, var(--card)); border: 1px solid var(--gold-line); font-size: 0.88rem; }
+.cupyou b { font-weight: 700; }
+.cupyou .btn { margin-top: 8px; padding: 8px 16px; display: inline-block; }
+.cupcount { min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--gold); color: var(--medal-ink); font: 800 0.8rem/22px var(--display); display: inline-block; text-align: center; vertical-align: 3px; margin-left: 2px; }
+.tally { display: flex; gap: 6px; flex-wrap: wrap; }
+.tally > span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 999px; background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--gold-line);
+  font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* the Songs tab: what the Cup needs from you right now */
+.cupstrip { display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--gold) 13%, var(--card)); border: 1px solid var(--gold-line); border-radius: 14px; padding: 10px 12px; }
+.cupstrip .ic { font-size: 1.35rem; line-height: 1; flex: none; }
+.cupstrip p { margin: 0; flex: 1; min-width: 0; font-size: 0.86rem; line-height: 1.4; }
+.cupstrip .ghost { flex: none; background: var(--card); color: var(--ink); border-color: var(--gold-line); }
+@media (max-width: 359px) { .cupstrip { flex-wrap: wrap; } .cupstrip p { flex-basis: calc(100% - 40px); } .cupstrip .ghost { margin-left: 32px; } }
+/* song cards: a Cup entry, finalist or champion says so */
+.tag.cup { background: var(--gold-soft); color: var(--gold-ink); box-shadow: inset 0 0 0 1px var(--gold-line); text-transform: none; letter-spacing: 0.01em; font-size: 0.72rem; }
+.champcard { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.champcard .btnrow { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -569,8 +668,9 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
   <!-- BOOTH -->
   <section id="booth" hidden>
-    <div class="views" role="group" aria-label="View">
+    <div class="views" id="views" role="group" aria-label="View">
       <button type="button" data-view="booth" aria-pressed="true">Songs</button>
+      <button type="button" data-view="cup" aria-pressed="false">Cup</button>
       <button type="button" data-view="stats" aria-pressed="false">Stats</button>
       <button type="button" data-view="weekly" aria-pressed="false">Weekly</button>
       <button type="button" data-view="bonus" aria-pressed="false">Bonus</button>
@@ -611,6 +711,9 @@ form.add textarea { resize: vertical; min-height: 44px; }
         <div class="hint" id="announceHint" aria-live="polite"></div>
       </section>
 
+      <!-- v2.6: what the Weekly Cup needs from you right now (Round 1 grades, a pick in the final), or its new champion -->
+      <div class="cupstrip" id="cupStrip" hidden></div>
+
       <div class="sortbar">
         <div class="tabs" role="group" aria-label="Sort songs">
           <button type="button" data-sort="unvoted" aria-pressed="true">Needs My Grade</button>
@@ -626,6 +729,16 @@ form.add textarea { resize: vertical; min-height: 44px; }
       <div class="progress" id="crew" role="group" aria-label="Grading progress"></div>
 
       <div class="list" id="list"></div>
+    </div>
+
+  <!-- v2.6: the Weekly Cup -->
+  <div id="cupView" hidden>
+      <p class="banner" id="cupStatus" hidden></p>
+      <section class="chart cup" id="cupPlay" hidden aria-live="polite"></section>
+      <div class="list" id="cupList"></div>
+      <section class="chart cup" id="cupNext" hidden></section>
+      <section class="chart cup" id="cupChamps" hidden></section>
+      <section class="chart cup" id="cupRules" hidden></section>
     </div>
 
   <div id="statsView" hidden>
@@ -714,6 +827,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     </div>
 
     <div id="newsView" hidden>
+      <section class="champcard" id="newsChamp" hidden aria-labelledby="newsChampTitle"></section>
       <article class="news" id="newsPost"></article>
       <section class="chart" id="partyCard" aria-labelledby="partyTitle">
         <h2 id="partyTitle">🎉 Wrapped Parties</h2>
@@ -790,7 +904,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   // stale while it was away (iPhones only resend page loads by themselves, not posts like these). Sharing a song,
   // comments and removing things are never resent, so they can't happen twice.
   var RESEND = { getRoster: 1, login: 1, getState: 1, getBonus: 1, previewLink: 1, setGrade: 1, fillArt: 1, fillLinks: 1,
-    setPlaylist: 1, saveProfile: 1, saveRappers: 1, saveParty: 1 };
+    setPlaylist: 1, saveProfile: 1, saveRappers: 1, saveParty: 1, pickFinal: 1 }; // (a pick in the Cup's final sets it to a song, or takes it back)
   var RESEND_AFTER = [600, 2000]; // ms to wait before the 2nd and the 3rd try
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
@@ -831,7 +945,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
   // The booth's version, shown at the top. Code.gs has the same first two numbers; if they differ, one file wasn't updated.
   // A third number (2.5.1, 2.5.2) is a change to this page alone: Code.gs stays at 2.5 and needs no new deployment.
-  var VERSION = "2.5.2";
+  var VERSION = "2.6";
   // The News popup's id: Code.gs's NEWS_ID, plus NEWS_PAGE for a post that comes with a page-only update (v2.5.2), so it
   // pops up once more without a new Code.gs. Bump NEWS_PAGE for such a post; leave it as it is when NEWS_ID changes.
   var NEWS_PAGE = "2.5.2";
@@ -892,6 +1006,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.weekLimitUp = st.weekLimitCaughtUp || S.weekLimit; // ...once they've graded every song their friends shared
     S.parties = st.parties || [];  // Wrapped party links, newest first
     S.drip = st.drip || null;  // the drip-feed while songs are still held back: { name, held: [when each comes out] }
+    S.cupKnown = "cup" in st; S.cup = st.cup || null; // v2.6: the Weekly Cup (null: turned off in Code.gs; not sent at all: an older Code.gs)
     S.newsId = st.newsId ? st.newsId + (NEWS_PAGE ? "/" + NEWS_PAGE : "") : ""; setTimeout(maybeShowNews, 0); // the News tab's newest post pops up once per person
     var g = {}, va = {};
     st.grades.forEach(function (x) {
@@ -904,6 +1019,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
       if (v.g) { m[st.me] = v.g; a[st.me] = v.at; } else { delete m[st.me]; delete a[st.me]; }
     });
     S.grades = g; S.voteAt = va;
+    S.byId = {}; S.songs.forEach(function (s) { S.byId[s.id] = s; });
+    cupIndex();
     render();
   }
   function statsOf(id) {
@@ -1091,6 +1208,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.open = {}; S.listen = {}; S.drafts = {}; S.frames = {}; S.revealed = {}; S.url = ""; S.playlist = ""; S.plEdit = false; S.focus = null; S.pend = {};
     S.bonus = null; S.pEdit = false; S.rapDirty = false; S.rapOpen = {}; S.bonusTab = "profiles"; S.rapShown = null; S.linkError = "";
     S.weekLimit = 0; S.drip = null; S.newsId = ""; if ($("newsPop").open) $("newsPop").close(); setFull(false);
+    S.cup = null; S.cupKnown = false; S.cupSecret = {}; S.cupTag = {}; S.cupPend = null; S.cupOrder = { key: null }; S.cupToldSecret = false; S.byId = {};
     S.announce = []; S.announceCopied = false; S.announceHidden = false; announceHint(""); $("announce").hidden = true;
     S.booting = null; status(null);
     store.set("mmc.token", null); showLogin();
@@ -1102,7 +1220,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.sig = null; S.order = { key: null }; S.sort = "unvoted"; S.by = null; S.lastBy = undefined; S.week = null; // every visit starts on Needs My Grade, filter on Everyone
     S.view = "booth"; S.focus = null; // ...on the Songs tab, whoever was here before
     document.querySelectorAll(".views button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.view === "booth")); });
-    ["boothView", "statsView", "weeklyView", "bonusView", "newsView"].forEach(function (id) { $(id).hidden = id !== "boothView"; });
+    ["boothView", "cupView", "statsView", "weeklyView", "bonusView", "newsView"].forEach(function (id) { $(id).hidden = id !== "boothView"; });
     syncTabs(); resetAdd();
     $("list").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Loading the Booth…" })));
     var tok = S.token;
@@ -1214,7 +1332,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
         resetAdd();
         if (st.artLeft) fillArt(); // a song added without a cover gets one looked up
         if (added) announce(added);
-        toast("Added “" + (added ? added.title : typed || "your song") + "”." + (added ? " Now tell the group chat." : " Your friends can grade it now."));
+        var entry = added && cupNow() && cupNow().entries.some(function (e) { return e.id === added.id; }); // v2.6: your first song this week
+        toast("Added “" + (added ? added.title : typed || "your song") + "”." + (entry ? " It's your Weekly Cup entry this week." : "") + (added ? " Now tell the group chat." : " Your friends can grade it now."));
         // the list switches to All with the new song highlighted, but the page stays on the group chat card
         S.by = null; setSort("new"); S.order = { key: null }; S.flash = added && added.id; S.flashQuiet = added ? added.id : null;
         render();
@@ -1356,6 +1475,9 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.voteAt = Object.assign({}, S.voteAt); S.voteAt[songId] = va;
     (S.fresh = S.fresh || {})[songId] = 1;
     if (!cur && next) (S.revealed = S.revealed || {})[songId] = 1; // a first grade: who shared it pops in (once: see songCard)
+    if (!cur && next && (S.cupSecret || {})[songId] && !S.cupToldSecret) { // ...except in a Cup that's on: say why, once
+      S.cupToldSecret = true; toast("Graded. It's a Weekly Cup entry, so who shared it stays a secret until the champion is crowned.");
+    }
     if (S.sort === "mine" && next && S.order.ids && S.order.ids[0] !== songId) {
       S.order.ids = [songId].concat(S.order.ids.filter(function (id) { return id !== songId; }));
       S.flash = songId; S.flashQuiet = null; // highlight it at the top and bring it into view
@@ -1411,10 +1533,14 @@ form.add textarea { resize: vertical; min-height: 44px; }
   // v2.5.2: who shared a song stays hidden until you grade it, so nobody's grade leans on whose pick it is. Your own songs
   // always say you. Clearing your grade hides the name again. byOf(s) is the sharer you can see, or null while it's hidden.
   // Totals per person (Stats, Profiles, Weekly) still count every song: they never say which song is whose.
-  var knowsBy = function (s) { return s.by === S.me || !!mineOf(s.id); };
+  // v2.6: a song in a Weekly Cup that's still on (S.cupSecret) keeps it a secret even after you grade it, until its champion is crowned.
+  var knowsBy = function (s) { return s.by === S.me || (!!mineOf(s.id) && !(S.cupSecret || {})[s.id]); };
   var byOf = function (s) { return knowsBy(s) ? s.by : null; };
   var ANON = "Mystery"; // stands in for the name: the "Shared by" tag, and the sharer's own comments
-  var anonTag = function () { return el("span", { class: "who anon", title: "Grade it to see who shared it" }, el("span", { class: "pav", "aria-hidden": "true", text: "?" }), document.createTextNode(ANON)); };
+  var anonTag = function (s) {
+    return el("span", { class: "who anon", title: s && (S.cupSecret || {})[s.id] && mineOf(s.id) ? "A Weekly Cup entry: who shared it is revealed when the champion is crowned" : "Grade it to see who shared it" },
+      el("span", { class: "pav", "aria-hidden": "true", text: "?" }), document.createTextNode(ANON));
+  };
   var toGrade = function () { return S.songs.filter(function (s) { return s.by !== S.me && !s.drip && !mineOf(s.id); }).length; }; // the drip-feed's songs aren't counted
 
   var TAB = { top: "Top", "new": "All", unvoted: "Needs My Grade", mine: "Songs I Voted On" };
@@ -1466,8 +1592,11 @@ form.add textarea { resize: vertical; min-height: 44px; }
       return { ids: ranked.concat(unranked).map(id), ranked: ranked.map(id) };
     }
     songs.sort(function (a, b) { return b.at - a.at; });
-    // Needs My Grade: the drip-feed's songs go last (very low priority)
-    if (S.sort === "unvoted") songs = songs.filter(function (s) { return !s.drip; }).concat(songs.filter(function (s) { return s.drip; }));
+    // Needs My Grade: Weekly Cup entries in Round 1 go first (v2.6), the drip-feed's songs last (very low priority)
+    if (S.sort === "unvoted") {
+      var r1 = cupRound1Ids();
+      songs = songs.filter(function (s) { return r1[s.id]; }).concat(songs.filter(function (s) { return !r1[s.id] && !s.drip; }), songs.filter(function (s) { return !r1[s.id] && s.drip; }));
+    }
     return { ids: songs.map(id), ranked: [] };
   }
 
@@ -1553,8 +1682,10 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (S.view === "weekly") { renderWeekly(); return; }
     if (S.view === "bonus") { renderBonus(); return; }
     if (S.view === "news") { renderNews(); return; }
+    if (S.view === "cup") { renderCup(); return; }
     var active = document.activeElement, aid = active && active.id, sel = active && active.selectionStart;
-    renderQuota(); renderAnnounce(); renderProgress(); renderFilter(); renderByNote();
+    $("cupList").replaceChildren(); // (the Cup tab's song cards are drawn again when you go back: no comment box is in both lists)
+    renderQuota(); renderAnnounce(); renderCupStrip(); renderProgress(); renderFilter(); renderByNote();
 
     // Keep the order you're looking at: cards don't jump or vanish while you grade.
     // The list re-sorts when you switch tabs or filters, tap the current tab, or tap "Update list".
@@ -1576,7 +1707,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
     $("resort").hidden = !stale || (S.sort === "unvoted" && !live.ids.length);
     $("resort").textContent = { top: "↻ Update Ranking", unvoted: "↻ Clear Graded Songs" }[S.sort] || "↻ Update List";
     // every tab gets a note in the same format: the tab's name, then how its songs are sorted
-    var rule = { unvoted: ["Needs My Grade:", " songs you haven't graded yet, from newest to oldest. Songs you shared aren't included. Who shared each one stays a mystery until you grade it."],
+    var hasR1 = live.ids.some(function (id) { return cupRound1Ids()[id]; });
+    var rule = { unvoted: ["Needs My Grade:", " songs you haven't graded yet, from newest to oldest" + (hasR1 ? ", with the Weekly Cup's Round 1 entries first" : "") + ". Songs you shared aren't included. Who shared each one stays a mystery until you grade it."],
       mine: ["Songs I Voted On:", " from your newest vote to your oldest. Change a grade and it moves to the top."],
       top: ["Top:", " from highest average to lowest. A song needs 3+ votes to be ranked."],
       "new": ["All:", " every song, from newest to oldest."] }[S.sort];
@@ -1624,7 +1756,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     }
   }
 
-  function songCard(s, rank) {
+  function songCard(s, rank, inCup) {
     var st = statsOf(s.id), mine = mineOf(s.id), m = S.grades[s.id] || {}, own = s.by === S.me;
     // v2.5.2: until you grade it, the "Shared by" tag says Mystery, and so do the sharer's own comments on it
     var by = byOf(s), author = function (n) { return !by && n === s.by ? ANON : Who(n); };
@@ -1647,11 +1779,12 @@ form.add textarea { resize: vertical; min-height: 44px; }
           el("div", { class: "meta" },
             el("span", { class: "sharedby" }, el("span", { text: "Shared by" }),
               by ? el("span", { class: "who " + pcls(by) + (pop ? " reveal" : ""), title: (by === S.me ? "You" : by) + " shared this song" }, pav(by), document.createTextNode(Who(by)))
-                : anonTag()),
+                : anonTag(s)),
             s.kind === "search" ? null : el("span", { class: "when", text: ago(s.at) }),
             (s.kind === "album" || s.kind === "playlist" || s.kind === "episode") ? el("span", { class: "tag", text: s.kind }) : null,
             s.kind === "search" ? el("span", { class: "tag old", title: "Imported from the spreadsheet you used before the booth", text: "Old sheet" }) : null,
-            s.drip ? el("span", { class: "tag low", title: "From " + (by ? by + "'s" : "the") + " drip-feed: grade it whenever. It doesn't count toward being caught up.", text: "💤 Very low priority" }) : null))),
+            s.drip ? el("span", { class: "tag low", title: "From " + (by ? by + "'s" : "the") + " drip-feed: grade it whenever. It doesn't count toward being caught up.", text: "💤 Very low priority" }) : null,
+            inCup ? null : cupTagEl(s)))),
       el("div", { class: "grade" + (st.n ? "" : " none"), style: gstyle(st.n ? st.letter : null), title: st.n ? "Average " + st.avg.toFixed(1) + " out of 100 from " + st.n + " vote" + (st.n === 1 ? "" : "s") : "No votes yet" },
         el("div", { class: "disc" + (S.fresh && S.fresh[s.id] ? " fresh" : "") }, el("span", { class: "lbl", text: st.letter })),
         st.n ? el("span", { class: "gpa" }, el("b", { text: st.avg.toFixed(1) }), el("span", { text: st.n + " vote" + (st.n === 1 ? "" : "s") }))
@@ -1719,23 +1852,25 @@ form.add textarea { resize: vertical; min-height: 44px; }
   // the booth after the update (remembered on this phone). Code.gs sends the post's id (NEWS_ID); NEWS_PAGE is added to it.
   function newsPost(box, inPopup) {
     var d = S.drip, lim = S.weekLimit || 1, up = Math.max(lim, S.weekLimitUp || 0), who = d ? d.name : "Murph", mine = who === S.me;
+    var c = S.cup, fin = cupCut();
     var items = [
+      c ? ["🏆", "The Weekly Cup", "Every week, everyone's first song goes into a tournament. Round 1 (Mon–Wed): grade the entries like any song, and the top " + fin +
+        " make the final. The final (Thu–Sat): pick your favorite. Sunday: the champion is crowned. Entries stay a mystery until then. It's all on the new Cup tab."] : null,
       ["🤫", "Mystery Picks", "Songs don't say who shared them until you've graded them, so every pick gets a fair hearing. Grade one and the name pops up. " +
         "Until then it says Mystery, on the song and on its sharer's comments."],
       ["3️⃣", up > lim ? plural(lim, "Song") + " a Week, or " + up + " if You're Caught Up" : plural(lim, "Song") + " a Week",
         "Everyone can share " + plural(lim, "song") + " a week, Monday to Monday." + (up > lim ? " Grade every song your friends shared (nothing left in Needs My Grade) and you can share up to " + up + " that week." : "") +
         " Removing a song you shared this week still gives you its spot back."],
-      ["🎉", "Wrapped Parties", "Started a Spotify Wrapped party? Post the invite link on the News tab so everyone can join."],
       ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed", (mine ? "Your songs from your big November run" : who + "'s songs from his big November run") + " are coming back one each Monday, as if " + (mine ? "you'd" : "he'd") + " shared them under the limit" +
         (d ? " (" + d.held.length + " to go)" : "") + ". They don't use up " + (mine ? "your" : "his") + " weekly song" + (mine ? "." : ", and they're marked 💤 Very low priority: you don't need to grade them to be caught up.") + " Nothing was deleted: grades and comments come back with each song."],
-    ];
+    ].filter(Boolean);
     var ul = el("ul");
     items.forEach(function (x) { var li = el("li"); var t = el("div"); t.append(el("b", { text: x[1] }), el("span", { class: "t", text: x[2] })); li.append(el("span", { class: "ic", "aria-hidden": "true", text: x[0] }), t); ul.append(li); });
-    box.replaceChildren(el("div", { class: "when", text: "News · December 2026 · v2.5.2" }), el("h2", { id: inPopup ? "newsPopTitle" : "", text: "New Rules for the Booth" }), ul);
+    box.replaceChildren(el("div", { class: "when", text: "News · December 2026 · v2.6" }), el("h2", { id: inPopup ? "newsPopTitle" : "", text: c ? "New: The Weekly Cup" : "New Rules for the Booth" }), ul);
     if (inPopup) {
       var btns = el("div", { class: "btns" });
       btns.append(el("button", { class: "ghost", type: "button", id: "newsPopOk", text: "Got It", onclick: function () { closeNews(); } }),
-        el("button", { class: "btn", type: "button", id: "newsPopMore", text: d ? "See the Drip-Feed" : "Open News", onclick: function () { closeNews(); setView("news"); } }));
+        el("button", { class: "btn", type: "button", id: "newsPopMore", text: c ? "Open the Cup" : d ? "See the Drip-Feed" : "Open News", onclick: function () { closeNews(); setView(c ? "cup" : "news"); } }));
       box.append(btns);
     }
   }
@@ -1750,7 +1885,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     newsPost($("newsPopPost"), true);
     try { $("newsPop").showModal(); } catch (e) { $("newsPop").setAttribute("open", ""); }
   }
-  function renderNews() { newsPost($("newsPost"), false); renderParties(); renderDrip(); }
+  function renderNews() { renderNewsChamp(); newsPost($("newsPost"), false); renderParties(); renderDrip(); }
   // Wrapped parties: one invite link per person, newest first. The form stays as typed while the list updates.
   function renderParties() {
     var ps = S.parties || [], ul = $("partyList"); ul.replaceChildren();
@@ -1798,12 +1933,317 @@ form.add textarea { resize: vertical; min-height: 44px; }
     d.held.forEach(function (t, i) { tileFor(t, null, i); });
   }
 
+  // ---------- v2.6: the Weekly Cup ----------
+  // Everyone's first song each week is in that week's Cup. Round 1 (Monday to Wednesday of the next week) is ordinary
+  // grading: the best average grades make the final. In the final (Thursday to Saturday) everyone picks a favorite, and on
+  // Sunday the champion is crowned. Code.gs decides all of it and sends S.cup: { start, cut, weeks, champions }, weeks being
+  // this week's Cup (stage "entries") and last week's ("round1", "final", "done", or "none": nobody entered). Until a Cup is
+  // done, its entries keep who shared them a secret, even after you grade them (S.cupSecret, used by knowsBy).
+  S.cupSecret = {}; S.cupTag = {}; S.cupOrder = { key: null }; S.cupPend = null; S.byId = {};
+  var cupWeeks = function () { return (S.cup && S.cup.weeks) || []; };
+  var cupNow = function () { return cupWeeks().filter(function (w) { return w.stage === "entries"; })[0] || null; };  // taking entries
+  var cupLast = function () { return cupWeeks().filter(function (w) { return w.stage !== "entries"; })[0] || null; }; // being played, or just won
+  var cupCut = function () { return (S.cup && S.cup.cut) || 3; }; // how many make the final
+  // the songs in a Cup that's still on (who shared them stays a secret), and the tag each song card gets
+  function cupIndex() {
+    var secret = {}, tag = {};
+    cupWeeks().forEach(function (w) {
+      if (w.stage === "entries" || w.stage === "round1" || w.stage === "final") (w.entries || []).forEach(function (e) { secret[e.id] = 1; tag[e.id] = "entry"; });
+      if (w.stage === "final") (w.finalists || []).forEach(function (id) { tag[id] = "finalist"; });
+    });
+    ((S.cup && S.cup.champions) || []).forEach(function (ch) { if (!tag[ch.id]) tag[ch.id] = "champ:" + ch.week; });
+    S.cupSecret = secret; S.cupTag = tag;
+    var off = S.cupKnown && !S.cup; // turned off in Code.gs: no Cup tab
+    document.querySelector('.views button[data-view="cup"]').hidden = off; $("views").classList.toggle("five", off);
+  }
+  function cupRound1Ids() { var w = cupLast(), ids = {}; if (w && w.stage === "round1") w.entries.forEach(function (e) { ids[e.id] = 1; }); return ids; }
+  // A Cup's moments are midnights, so a stage closes the minute before one: "Wed, Dec 23 at 11:59 PM".
+  var until = function (t) { var d = new Date(t - 60000); return dayLabel(d) + " at " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+  var mday = function (d) { return MONTHS[d.getMonth()] + " " + d.getDate(); };
+  // the days from a (included) to b (not): "Dec 14–20", "Dec 28 – Jan 3", or one day, "Dec 27"
+  var span = function (a, b) {
+    var x = new Date(a), y = new Date(b - 1);
+    if (x.toDateString() === y.toDateString()) return mday(x);
+    return x.getMonth() === y.getMonth() ? mday(x) + "–" + y.getDate() : mday(x) + " – " + mday(y);
+  };
+  var keyDay = function (k) { var p = String(k).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }; // a Cup's key ("2026-12-14"): its Monday
+  var entriesWord = function (n) { return n === 1 ? "1 entry" : n + " entries"; };
+  var picksWord = function (n) { return n === 1 ? "1 pick" : n + " picks"; };
+  function cupTagEl(s) {
+    var k = (S.cupTag || {})[s.id];
+    if (!k) return null;
+    if (k.indexOf("champ:") === 0) return el("span", { class: "tag cup", title: "Won the Weekly Cup for the songs of the week of " + mday(keyDay(k.slice(6))), text: "👑 Cup champion" });
+    return el("span", { class: "tag cup", text: k === "finalist" ? "🏆 Cup finalist" : "🏆 Cup entry", title: k === "finalist" ? "In the Weekly Cup's final: pick your favorite on the Cup tab"
+      : "In the Weekly Cup. Who shared it stays a secret until the champion is crowned, even after you grade it." });
+  }
+  // a song's cover: the booth's, or for a song removed since, the one the Cup saved
+  function cupArt(id, thumb) {
+    var s = S.byId[id], src = (s && s.thumb) || thumb || "";
+    return src ? el("img", { class: "art", src: src, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: function (e) { e.target.replaceWith(el("div", { class: "art ph", "aria-hidden": "true", text: "♪" })); } })
+      : el("div", { class: "art ph", "aria-hidden": "true", text: "♪" });
+  }
+  var whoTag = function (n) { return el("span", { class: "who sm " + pcls(n) }, pav(n), document.createTextNode(Who(n))); };
+
+  // Round 1, live: the entries best first, ranked the way Code.gs does it (average grade, then more grades, then shared first)
+  function cupStandings(w) {
+    return (w.entries || []).map(function (e) { return S.byId[e.id]; }).filter(Boolean)
+      .map(function (s) { var st = statsOf(s.id); return { s: s, id: s.id, avg: st.avg, n: st.n }; })
+      .sort(function (a, b) { return (b.avg == null ? -1 : b.avg) - (a.avg == null ? -1 : a.avg) || b.n - a.n || a.s.at - b.s.at; });
+  }
+  // your pick in a final (one still on its way to the server counts already); tapping your pick again takes it back
+  var cupMine = function (w) { return S.cupPend && S.cupPend.week === w.key ? S.cupPend.id : w.mine || ""; };
+  var pickN = 0;
+  function pickFinal(w, id) {
+    var next = cupMine(w) === id ? "" : id, n = ++pickN, s = S.byId[id];
+    S.cupPend = { week: w.key, id: next, n: n }; render();
+    act("pickFinal", [w.key, next]).then(function () {
+      if (S.cupPend && S.cupPend.n === n) { S.cupPend = null; render(); }
+      toast(next ? "You picked “" + (s ? s.title : "it") + "”. You can change it until " + until(w.crown) + "." : "Your pick is taken back.");
+    }, function () { if (S.cupPend && S.cupPend.n === n) { S.cupPend = null; render(); } });
+  }
+
+  // the Songs tab: a line when the Cup needs something from you (grades in Round 1, a pick in the final), or on the day it's won
+  function renderCupStrip() {
+    var box = $("cupStrip"), w = S.cup ? cupLast() : null, x = null;
+    if (w && w.stage === "round1") {
+      var left = w.entries.filter(function (e) { var s = S.byId[e.id]; return s && s.by !== S.me && !mineOf(e.id); }).length;
+      if (left) x = ["🏆", "Weekly Cup, Round 1: ", (left === 1 ? "1 entry still needs" : left + " entries still need") + " your grade. It closes " + until(w.final) + ".", "Open the Cup"];
+    } else if (w && w.stage === "final" && !cupMine(w)) {
+      x = ["🏆", "The Cup final is on: ", "pick your favorite of the " + w.finalists.length + " finalists by " + until(w.crown) + ".", "Pick a Winner"];
+    } else if (w && w.stage === "done" && w.champion.id && Date.now() - w.champion.crowned < 864e5) {
+      var ch = w.champion, own = ch.by === S.me;
+      x = ["👑", (own ? "Your song “" : "“") + ch.title + "” won the Weekly Cup! ", (own ? "" : "Shared by " + ch.by + ". ") +
+        (ch.alone ? "It was the only entry." : "It got " + picksWord(ch.votes) + " of " + ch.of + " in the final."), "See the Results"];
+    }
+    box.hidden = !x;
+    if (x) box.replaceChildren(el("span", { class: "ic", "aria-hidden": "true", text: x[0] }), el("p", {}, el("b", { text: x[1] }), document.createTextNode(x[2])),
+      el("button", { class: "ghost", type: "button", text: x[3], onclick: function () { setView("cup"); } }));
+  }
+
+  // ----- the Cup tab -----
+  function renderCup() {
+    var c = S.cup, note = !S.cupKnown ? "The Weekly Cup needs the new Code.gs. Paste it into Apps Script, then deploy a new version." : !c ? "The Weekly Cup is turned off." : "";
+    $("cupStatus").hidden = !note; $("cupStatus").textContent = note;
+    $("list").replaceChildren(); // (the Songs list is drawn again when you go back: no comment box is in both lists)
+    var active = document.activeElement, aid = active && active.id, sel = active && active.selectionStart;
+    var last = c ? cupLast() : null;
+    renderCupPlay(last);
+    renderCupNext(c ? cupNow() : null, last);
+    renderCupChamps(c ? c.champions || [] : []);
+    renderCupRules(!!c);
+    if (aid && aid.indexOf("c-") === 0) { var n = $(aid); if (n) { n.focus(); try { n.setSelectionRange(sel, sel); } catch (e) {} } } // a comment you're typing in Round 1
+  }
+  // a Cup's four steps with their dates, the current one ringed (now: 0 = entries ... 3 = champion)
+  function cupSteps(w, now) {
+    var steps = [["Entries", span(w.open, w.round1)], ["Round 1", span(w.round1, w.final)], ["Final", span(w.final, w.crown)], ["Champion", span(w.crown, w.crown + 864e5)]];
+    var ol = el("ol", { class: "steps4", "aria-label": "The Cup's steps" });
+    steps.forEach(function (x, i) {
+      ol.append(el("li", { class: i < now ? "done" : i === now ? "now" : "", "aria-current": i === now ? "step" : null },
+        el("span", { class: "pt", "aria-hidden": "true", text: i < now ? "" : i === 3 && now === 3 ? "👑" : String(i + 1) }), el("b", { text: x[0] }), el("small", { text: x[1] })));
+    });
+    return ol;
+  }
+  // last week's Cup: Round 1, the final, or its champion
+  function renderCupPlay(w) {
+    var box = $("cupPlay"), list = $("cupList");
+    box.hidden = !w; list.replaceChildren(); box.classList.toggle("crowned", !!w && w.stage === "done" && !!w.champion.id);
+    if (!w) return;
+    var head = el("div", { class: "eyebrow", text: "Weekly Cup · Songs from " + span(w.open, w.round1) });
+    if (w.stage === "round1") cupRound1(w, box, head, list);
+    else if (w.stage === "final") cupFinal(w, box, head);
+    else if (w.stage === "done") cupDone(w, box, head);
+    else box.replaceChildren(head, el("h2", { text: "No Cup Last Week" }), el("p", { class: "lead", text: "Nobody shared a song that week, so there was nothing to play for." }));
+  }
+  // Round 1: the entries as song cards, best first, with a line under the ones making the final. Like Top, the order holds
+  // while you grade; "Update Ranking" re-sorts it.
+  function cupRound1(w, box, head, list) {
+    var rows = cupStandings(w), cut = cupCut(), live = rows.map(function (r) { return r.id; }), key = w.key + "|round1";
+    if (S.cupOrder.key !== key) S.cupOrder = { key: key, ids: live.slice() };
+    else { var kept = S.cupOrder.ids.filter(function (id) { return live.indexOf(id) >= 0; }); S.cupOrder.ids = kept.concat(live.filter(function (id) { return kept.indexOf(id) < 0; })); }
+    var ids = S.cupOrder.ids, stale = ids.join() !== live.join();
+    var can = rows.filter(function (r) { return r.s.by !== S.me; }), graded = can.filter(function (r) { return mineOf(r.id); }).length, mine = rows.length > can.length;
+    var lead = rows.length > cut ? "Grade the entries like any other song. The top " + cut + " by average grade make the final."
+      : "With " + entriesWord(rows.length) + ", they all make the final. Grade them anyway: Round 1's grades break a tie there.";
+    box.replaceChildren.apply(box, [head, el("h2", { text: "Round 1: Grade the Entries" }), cupSteps(w, 1), el("p", { class: "lead", text: lead }),
+      el("div", { class: "cupwhen" }, el("span", { text: "⏳ Closes " + until(w.final) }),
+        can.length ? el("span", { class: graded === can.length ? "done" : "", text: graded === can.length ? "✓ You've graded them all" : "You've graded " + graded + " of " + can.length }) : null,
+        mine ? el("span", { text: "Your entry is in" }) : null),
+      stale ? el("div", { class: "btnrow" }, el("button", { class: "link", type: "button", text: "↻ Update Ranking", onclick: function () { S.cupOrder = { key: null }; render(); } })) : null].filter(Boolean));
+    var cards = ids.map(function (id, i) { return songCard(S.byId[id], i + 1, true); });
+    if (ids.length > cut) cards.splice(cut, 0, el("div", { class: "divider cut", role: "separator" }, el("span", { text: "The top " + cut + " make the final" })));
+    list.replaceChildren.apply(list, cards);
+  }
+  // the final: a row per finalist with its Round 1 grade and a Pick button, and who has picked so far (not what)
+  function cupFinal(w, box, head) {
+    var mine = cupMine(w), info = {};
+    (w.entries || []).forEach(function (e) { info[e.id] = e; });
+    var ul = el("ul", { class: "ballot" });
+    w.finalists.forEach(function (id) { ul.append(ballotRow(w, id, info[id] || { id: id }, mine)); });
+    var picked = (w.picked || []).filter(function (n) { return n !== S.me; }).concat(mine ? [S.me] : []);
+    var who = el("div", { class: "pickedby", role: "img", "aria-label": "Picked so far: " + (picked.length ? picked.map(Who).join(", ") : "nobody yet") }, el("span", { class: "label", text: "Picked so far" }));
+    S.names.forEach(function (n) { var p = pav(n), has = picked.indexOf(n) >= 0; if (!has) p.classList.add("off"); p.title = Who(n) + (has ? " picked" : " hasn't picked yet"); who.append(p); });
+    who.append(el("span", { text: picked.length + " of " + S.names.length }));
+    var out = (w.entries || []).filter(function (e) { return w.finalists.indexOf(e.id) < 0; });
+    box.replaceChildren.apply(box, [head, el("h2", { text: "The Final: Pick Your Favorite" }), cupSteps(w, 2),
+      el("p", { class: "lead", text: "One pick each, and not your own song. Most picks wins; a tie goes to the better Round 1 grade. Who shared what is revealed when the champion is crowned." }),
+      el("div", { class: "cupwhen" }, el("span", { text: "⏳ Closes " + until(w.crown) }), el("span", { class: mine ? "done" : "", text: mine ? "✓ You've picked" : "You haven't picked yet" })),
+      ul, who,
+      out.length ? el("p", { class: "cupout", text: "Out in Round 1: " + out.map(function (e) { var s = S.byId[e.id]; return "“" + ((s && s.title) || e.title || "Untitled") + "”"; }).join(", ") }) : null].filter(Boolean));
+  }
+  function ballotRow(w, id, e, mine) {
+    var s = S.byId[id], own = !!s && s.by === S.me, picked = mine === id;
+    var title = (s && s.title) || e.title || "Untitled", artist = (s && s.artist) || e.artist || "";
+    var li = el("li", { class: picked ? "mine" : !s ? "gone" : "", "data-id": id });
+    var small = el("small", {});
+    if (e.avg != null) small.append(pill(nearest(e.avg)), document.createTextNode("Round 1: " + e.avg.toFixed(1) + " · " + plural(e.n, "vote")));
+    else small.append(document.createTextNode("Round 1: no grades"));
+    li.append(el("div", { class: "cover" }, cupArt(id, e.thumb)), el("div", { class: "cupt" }, el("b", { text: title }), artist ? el("span", { text: artist }) : null, small));
+    var acts = el("div", { class: "acts" }), key = "cup:" + id, src = s ? embedSrc(s) : null, listening = !!(src && S.listen[key]);
+    if (s) {
+      acts.append(el("a", { class: "play", href: spotifyHref(s), target: "_blank", rel: "noopener noreferrer", text: "Open in Spotify ↗" }));
+      if (src) acts.append(el("button", { class: "ghost", type: "button", "aria-expanded": String(listening), text: listening ? "Hide Player" : "Preview",
+        onclick: function () { if (listening) delete S.listen[key]; else S.listen[key] = 1; render(); } }));
+      acts.append(own ? el("span", { class: "yours", text: "Your song" }) : el("button", { class: "btn pick" + (picked ? " picked" : ""), type: "button", "aria-pressed": String(picked),
+        "aria-label": (picked ? "Your pick: " : "Pick ") + title, title: picked ? "Tap again to take your pick back" : "Pick this one to win", text: picked ? "✓ Your Pick" : "Pick",
+        onclick: function () { pickFinal(w, id); } }));
+    } else acts.append(el("span", { class: "yours", text: "Removed from the booth" }));
+    li.append(acts);
+    if (listening) { // the player stays alive across redraws, so it doesn't start over
+      var f = S.frames[key] || (S.frames[key] = el("iframe", { src: src, height: "152", allow: "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture", loading: "lazy", title: "Spotify player" }));
+      li.append(el("div", { class: "embed" }, f));
+    } else delete S.frames[key];
+    return li;
+  }
+  // the champion, big: the cover with a crown, the song, who shared it, and how it won
+  function champBlock(ch, titleId) {
+    return el("div", { class: "champ" },
+      el("div", { class: "cover" }, cupArt(ch.id, ch.thumb), el("span", { class: "crown", "aria-hidden": "true", text: "👑" })),
+      el("div", { class: "cupt" }, el("b", { id: titleId || null, text: ch.title || "Untitled" }), ch.artist ? el("span", { text: ch.artist }) : null,
+        el("small", {}, document.createTextNode("Shared by"), whoTag(ch.by)),
+        el("small", { text: ch.alone ? "The only entry that week, so it won by default." : picksWord(ch.votes) + " of " + ch.of + " in the final" + (ch.avg != null ? " · Round\u00a01:\u00a0" + ch.avg.toFixed(1) : "") })));
+  }
+  // a crowned Cup: the champion, the final's picks (and who picked what), and Round 1's grades, with every sharer revealed
+  function cupDone(w, box, head) {
+    var ch = w.champion;
+    if (!ch.id) { box.replaceChildren(head, el("h2", { text: "No Champion" }), el("p", { class: "lead", text: "Every finalist was removed from the booth before the final closed." })); return; }
+    var kids = [head, el("h2", { text: "The Champion" })];
+    if (!ch.alone) kids.push(cupSteps(w, 3));
+    kids.push(champBlock(ch));
+    var row = function (e, i, cls, right, extra) {
+      return el("li", { class: cls }, el("span", { class: "rk", text: String(i + 1) }), el("div", { class: "cover" }, cupArt(e.id, e.thumb)),
+        el("div", { class: "cupt" }, el("b", { text: e.title || "Untitled" }), el("span", {}, whoTag(e.by), e.artist ? document.createTextNode(e.artist) : null)), right, extra || null);
+    };
+    if (!ch.alone && ch.final.length) {
+      var fl = el("ul", { class: "cuprows" });
+      ch.final.forEach(function (f, i) {
+        var voters = f.voters.length ? f.voters.reduce(function (v, n) { var p = pav(n); p.title = Who(n) + " picked it"; v.append(p); return v; },
+          el("div", { class: "voters", role: "img", "aria-label": "Picked by " + f.voters.map(Who).join(", ") })) : null;
+        fl.append(row(f, i, "g" + (i + 1), el("div", { class: "r" }, el("b", { text: picksWord(f.votes) })), voters));
+      });
+      kids.push(el("h3", { text: "The Final" }), fl);
+      if (ch.final.length > 1 && ch.final[0].votes === ch.final[1].votes) kids.push(el("p", { class: "cupout", text: "Tied on picks: the better Round 1 grade won." }));
+    }
+    var inFinal = {}; (ch.final || []).forEach(function (f) { inFinal[f.id] = 1; });
+    var rl = el("ul", { class: "cuprows" });
+    ch.round1.forEach(function (e, i) {
+      rl.append(row(e, i, ch.alone || inFinal[e.id] ? "" : "out", el("div", { class: "r" }, e.avg != null ? pill(nearest(e.avg)) : null,
+        el("span", { text: e.avg != null ? e.avg.toFixed(1) + " · " + plural(e.n, "vote") : "no grades" }))));
+    });
+    kids.push(el("h3", { text: ch.alone ? "The Entry" : "Round 1" }), rl);
+    box.replaceChildren.apply(box, kids);
+  }
+  // this week's Cup: the entries so far (each person's first song this week), and whether yours is in
+  function renderCupNext(w, last) {
+    var box = $("cupNext"), c = S.cup;
+    box.hidden = !c;
+    if (!c) return;
+    if (!w) { // the first Cup's week hasn't begun yet
+      box.replaceChildren(el("div", { class: "eyebrow", text: "Weekly Cup" }), el("h2", { text: "The First Cup Starts " + dayLabel(new Date(c.start)) }),
+        el("p", { class: "lead", text: "The first song you share that week will be your entry." }));
+      return;
+    }
+    var songs = w.entries.map(function (e) { return S.byId[e.id]; }).filter(Boolean), mine = songs.filter(function (s) { return s.by === S.me; })[0];
+    var you = mine ? el("p", { class: "cupyou" }, el("b", { text: "You're in. " }), document.createTextNode("“" + mine.title + "” is your entry."))
+      : el("div", { class: "cupyou" }, el("b", { text: "You're not in yet. " }), document.createTextNode("The first song you share this week is your entry."), el("br"),
+          el("button", { class: "btn", type: "button", text: "Share a Song", onclick: function () { setView("booth"); var u = $("url"); if (!u.disabled) try { u.focus(); } catch (e) {} } }));
+    var ul = el("ul", { class: "cupnext" });
+    songs.forEach(function (s) {
+      var g = mineOf(s.id), own = s.by === S.me;
+      ul.append(el("li", {}, el("div", { class: "cover" }, cupArt(s.id, "")), el("div", { class: "cupt" }, el("b", { text: s.title || "Untitled" }), s.artist ? el("span", { text: s.artist }) : null),
+        el("div", { class: "r" }, own ? whoTag(S.me) : g ? pill(g) : null,
+          el("button", { class: "link", type: "button", text: own || g ? "See It" : "Grade It", "aria-label": (own || g ? "See " : "Grade ") + (s.title || "it"), onclick: function () { goToSong(s.id); } }))));
+    });
+    box.replaceChildren(el("div", { class: "eyebrow", text: (last ? "Next Cup" : "Weekly Cup") + " · Songs from " + span(w.open, w.round1) }),
+      el("h2", {}, document.createTextNode("Entries So Far "), el("span", { class: "cupcount", text: String(songs.length) })),
+      el("p", { class: "lead", text: "Each person's first song this week is their entry. Round 1 starts " + dayLabel(new Date(w.round1)) + "." + (songs.length ? " You can grade the entries already: those grades count." : "") }),
+      you, songs.length ? ul : el("p", { class: "cupout", text: "No entries yet. Be the first!" }));
+  }
+  // every champion so far, newest first, and how many Cups each person has won
+  function renderCupChamps(list) {
+    var box = $("cupChamps");
+    box.hidden = !list.length;
+    if (!list.length) return;
+    var count = {}; list.forEach(function (ch) { count[ch.by] = (count[ch.by] || 0) + 1; });
+    var tally = el("div", { class: "tally" });
+    Object.keys(count).sort(function (a, b) { return count[b] - count[a] || S.names.indexOf(a) - S.names.indexOf(b); }).forEach(function (n) {
+      tally.append(el("span", { title: Who(n) + ": " + plural(count[n], "Cup") + " won" }, pav(n), document.createTextNode(Who(n) + " 👑 " + count[n])));
+    });
+    var ul = el("ul", { class: "cuprows" });
+    list.forEach(function (ch) {
+      ul.append(el("li", { class: "g1" }, el("span", { class: "rk", "aria-hidden": "true", text: "👑" }), el("div", { class: "cover" }, cupArt(ch.id, ch.thumb)),
+        el("div", { class: "cupt" }, el("b", { text: ch.title || "Untitled" }), el("span", {}, whoTag(ch.by), document.createTextNode("Week of " + mday(keyDay(ch.week))))),
+        el("div", { class: "r" }, el("b", { text: ch.alone ? "By default" : picksWord(ch.votes) }), ch.alone ? null : el("span", { text: "of " + ch.of }))));
+    });
+    box.replaceChildren(el("h2", { text: "👑 Champions" }), el("p", { class: "lead", text: "Every Cup winner so far, newest first." }), tally, ul);
+  }
+  function renderCupRules(on) {
+    var box = $("cupRules"), cut = cupCut();
+    box.hidden = !on;
+    if (!on) return;
+    var step = function (b, t) { return el("li", {}, el("b", { text: b }), document.createTextNode(t)); };
+    box.replaceChildren(el("h2", { text: "How the Cup Works" }),
+      el("ol", { class: "steps" },
+        step("Enter, Monday to Sunday.", " The first song you share each week is your entry, automatically. Albums, playlists, podcasts and drip-feed songs don't count."),
+        step("Round 1, Monday to Wednesday.", " Grade the entries like any other song. The " + cut + " with the best average grade make the final; with " + cut + " or fewer entries, they all do."),
+        step("The final, Thursday to Saturday.", " Pick your favorite finalist (not your own). You can change your pick until the final closes. Most picks wins; a tie goes to the better Round 1 grade."),
+        step("The champion, Sunday.", " The winner is crowned here and on the News tab. Until then, entries keep who shared them a secret, even after you grade them.")),
+      el("p", { class: "desc", text: "Only one entry in a week? It wins by default. Each stage ends at midnight." }));
+  }
+  // the News tab: the newest champion, first
+  function renderNewsChamp() {
+    var ch = S.cup && (S.cup.champions || [])[0], box = $("newsChamp");
+    box.hidden = !ch;
+    if (!ch) return;
+    box.replaceChildren(el("div", { class: "eyebrow", text: "👑 Weekly Cup Champion · Week of " + mday(keyDay(ch.week)) }), champBlock(ch, "newsChampTitle"),
+      el("div", { class: "btnrow" }, el("button", { class: "btn", type: "button", text: "See the Cup", onclick: function () { setView("cup"); } })));
+  }
+  // the Weekly tab's report: a line about the Cup of the songs that week (no names until it's won)
+  function cupLine(d) {
+    var c = S.cup;
+    if (!c) return "";
+    var t0 = d.start.getTime(), near = function (t) { return Math.abs(t - t0) < 864e5; }, cut = cupCut();
+    var w = cupWeeks().filter(function (x) { return near(x.open); })[0];
+    var ch = w ? w.champion : (c.champions || []).filter(function (x) { return near(keyDay(x.week).getTime()); })[0];
+    var name = function (id, t) { var s = S.byId[id]; return "“" + ((s && s.title) || t || "Untitled") + "”"; };
+    if (w && w.stage === "entries") return w.entries.length ? "🏆 Weekly Cup: " + entriesWord(w.entries.length) + " so far. Round 1 starts " + dayLabel(new Date(w.round1)) + "." : "";
+    if (w && w.stage === "round1") return "🏆 Weekly Cup, Round 1: grade the " + entriesWord(w.entries.length) + " by " + dayLabel(new Date(w.final - 60000)) + ". " +
+      (w.entries.length > cut ? "The top " + cut + " make the final." : "They all make the final.");
+    if (w && w.stage === "final") {
+      var info = {}; (w.entries || []).forEach(function (e) { info[e.id] = e; });
+      return "🏆 Weekly Cup final: " + w.finalists.map(function (id) { return name(id, (info[id] || {}).title); }).join(" vs. ") + ". Pick your favorite in the booth by " + dayLabel(new Date(w.crown - 60000)) + ".";
+    }
+    if (ch && ch.id) return "👑 Weekly Cup champion: " + name(ch.id, ch.title) + (ch.artist ? " — " + ch.artist : "") + ", shared by " + ch.by + ". " + (ch.alone ? "It was the only entry." : "It got " + ch.votes + " of " + ch.of + " picks in the final.");
+    return "";
+  }
+
   // ---------- stats ----------
   S.view = "booth"; S.focus = null;
   function setView(v) {
     S.view = v;
     document.querySelectorAll(".views button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.view === v)); });
     $("boothView").hidden = v !== "booth"; $("statsView").hidden = v !== "stats"; $("weeklyView").hidden = v !== "weekly"; $("bonusView").hidden = v !== "bonus"; $("newsView").hidden = v !== "news";
+    $("cupView").hidden = v !== "cup";
+    if (v === "cup") S.cupOrder = { key: null }; // each visit starts with Round 1 in its current order
     hideTip(); window.scrollTo(0, 0);
     if (v === "bonus") loadBonus();
     render();
@@ -2389,6 +2829,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
       if (d.divisive) line("⚡ Most divisive: " + song(d.divisive) + " (" + pickOf(d.divisive, true) + "), grades from " + range(d.divisive));
       if (d.bottom && d.bottom !== d.top) line("📉 Bottom of the week: " + song(d.bottom) + " (" + pickOf(d.bottom, true) + "), " + nearest(d.bottom.avg) + " " + d.bottom.avg.toFixed(1));
     }
+    var cl = cupLine(d);
+    if (cl) { line(""); line(cl); }
     if (d.rows.length) {
       line("");
       if (d.ranked.length) {
