@@ -127,9 +127,26 @@ form.add > label, .addhead label { font-family: var(--display); font-weight: 800
 .news li .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); display: grid; place-items: center; font-size: 1rem; }
 .news li b { display: block; font-family: var(--display); font-size: 1rem; }
 .news li span.t { color: var(--muted); font-size: 0.9rem; }
-dialog.newspop { border: 0; padding: 0; background: transparent; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+/* v2.8: new news glows until it's been read: the News tab's button, then the post (or the Cup's new champion) on it, and the
+   popup. The light is one layer behind the text that breathes (only its opacity changes, so phones stay smooth). */
+.views button.glow, .news.glow, .champcard.glow { position: relative; isolation: isolate; }
+.glow { --gl: var(--accent); }
+.champcard.glow { --gl: var(--gold); }
+.glow::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0.9;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gl) 15%, transparent), color-mix(in srgb, var(--gl) 7%, transparent) 75%);
+  box-shadow: 0 0 20px 3px color-mix(in srgb, var(--gl) 60%, transparent); }
+.news.glow { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.views button.glow { color: var(--accent); }
+.views button.glow::before { inset: 0; background: var(--accent-soft); box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 65%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .glow::before { animation: breathe 1.8s ease-in-out infinite alternate; } }
+/* (the post scrolls inside the popup, not the popup itself: that would cut its light off. What's behind it is dark in both
+   themes, so its light is the lighter violet in both) */
+dialog.newspop { --gl: #9188FF; border: 0; padding: 0; background: transparent; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: visible; border-radius: 15px; }
 dialog.newspop::backdrop { background: rgba(10, 11, 25, 0.55); }
-dialog.newspop .news { border: 1.5px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+dialog.newspop::before { box-shadow: 0 0 34px 5px var(--gl); }
+dialog.newspop .news { border: 1.5px solid var(--gl); padding-bottom: 0; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gl) 24%, var(--card)), var(--card) 62%); }
+@media (prefers-color-scheme: dark) { dialog.newspop .news { background: linear-gradient(160deg, color-mix(in srgb, var(--gl) 15%, var(--card)), var(--card) 62%); } }
 .parties { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .parties li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--paper); border-radius: 12px; padding: 8px 10px; }
 .parties li .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -139,7 +156,8 @@ dialog.newspop .news { border: 1.5px solid var(--accent); box-shadow: 0 10px 40p
 .parties .none { color: var(--muted); font-size: 0.9rem; background: none; padding: 0; display: block; }
 .partyform { display: flex; gap: 8px; }
 .partyform input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
-dialog.newspop .btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog.newspop .btns { position: sticky; bottom: 0; margin: 0 -16px; padding: 14px 16px 16px; background: linear-gradient(transparent, var(--card) 12px);
+  display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .drip .meter { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--accent-soft); }
 .drip .meter i { display: block; background: var(--accent); }
 .drip .cal { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
@@ -507,18 +525,9 @@ form.add textarea { resize: vertical; min-height: 44px; }
 .favs dt { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .favs dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
 .favs dd.none { color: var(--muted); font-weight: 400; font-style: italic; }
-.appeal { border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.appeal blockquote { margin: 0; font-style: italic; overflow-wrap: break-word; }
-.asong { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.asong img, .asong .ph { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; }
-.asong .ph { display: grid; place-items: center; background: color-mix(in srgb, var(--muted) 18%, var(--card)); color: var(--muted); }
-.asong .t { min-width: 0; flex: 1; }
-.asong .t b { display: block; overflow-wrap: break-word; }
-.asong .t span { font-size: 0.8rem; color: var(--muted); }
 .pform { display: flex; flex-direction: column; gap: 6px; }
 .pform label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
-.pform input, .pform select, .pform textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
-.pform textarea { resize: vertical; min-height: 64px; }
+.pform input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
 .pform .btnrow { margin-top: 6px; }
 .raplist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .raplist li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; }
@@ -548,12 +557,19 @@ form.add textarea { resize: vertical; min-height: 44px; }
 .raplists li { padding: 1px 0; }
 
 /* ---------- v2.6: the Weekly Cup ---------- */
-:root { --gold: #E0B23A; --gold-ink: #7A5600; --gold-soft: #FFF6DC; --gold-line: #EBCB7F; --medal-ink: #2B2100; }
-@media (prefers-color-scheme: dark) { :root { --gold: #F2C94C; --gold-ink: #F2C94C; --gold-soft: #33290F; --gold-line: #6B5420; } }
+:root { --gold: #E0B23A; --gold-ink: #7A5600; --gold-soft: #FFF6DC; --gold-line: #EBCB7F; --medal-ink: #2B2100; --lit: #FFBE2E; --shine: #FF8F1F; }
+@media (prefers-color-scheme: dark) { :root { --gold: #F2C94C; --gold-ink: #F2C94C; --gold-soft: #33290F; --gold-line: #6B5420; --lit: #F0B429; --shine: #FFE08A; } }
 #cupView { display: flex; flex-direction: column; gap: 14px; }
 #cupList:empty, #bonusStatus:empty { display: none; } /* (or it leaves a double gap) */
 .cup .eyebrow, .champcard .eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-ink); }
 .cup h2 { font-size: 1.3rem; }
+/* v2.8: the rules are lit from behind: a gold light that breathes, with brighter streaks slowly circling the card (built like
+   the #1 song's light) */
+#cupRules { position: relative; border: 2px solid var(--gold); background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 15%, var(--card)), var(--card) 62%); }
+#cupRules .aura { inset: -15px; border-radius: 28px; filter: blur(11px); opacity: 1; }
+#cupRules .aura i { background: conic-gradient(var(--lit), var(--shine) 9%, var(--lit) 20%, color-mix(in srgb, var(--lit) 60%, transparent) 36%,
+  var(--lit) 50%, var(--shine) 59%, var(--lit) 70%, color-mix(in srgb, var(--lit) 60%, transparent) 86%, var(--lit)); }
+@media (prefers-reduced-motion: no-preference) { #cupRules .aura { animation-duration: 3.4s; } #cupRules .aura i { animation-duration: 11s; } }
 .cup h3 { margin: 6px 0 0; font-family: var(--display); font-size: 1rem; }
 .cup .lead { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .cup .lead b { color: var(--ink); }
@@ -900,7 +916,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   </section>
 </div>
 
-<dialog class="newspop" id="newsPop" aria-labelledby="newsPopTitle">
+<dialog class="newspop glow" id="newsPop" aria-labelledby="newsPopTitle">
   <article class="news" id="newsPopPost"></article>
 </dialog>
 <script>
@@ -966,11 +982,11 @@ form.add textarea { resize: vertical; min-height: 44px; }
 
   // The booth's version, shown at the top. Code.gs has the same first two numbers; if they differ, one file wasn't updated.
   // A third number (2.5.1, 2.5.2) is a change to this page alone: Code.gs stays at 2.5 and needs no new deployment.
-  var VERSION = "2.7";
+  var VERSION = "2.8";
   // The News popup's id: Code.gs's NEWS_ID, plus NEWS_PAGE for a post that comes with a page-only update (v2.5.2), so it
   // pops up once more without a new Code.gs. Bump NEWS_PAGE for such a post; leave it as it is when NEWS_ID changes.
   var NEWS_PAGE = "2.5.2";
-  var NEWS_WHEN = "December 2026"; // when the newest News post went up (v2.7: it also stays under that year)
+  var NEWS_WHEN = "January 2027"; // when the newest News post went up (v2.7: it also stays under that year)
   var GRADES = [["A+", 100], ["A", 95], ["A-", 92], ["B+", 88], ["B", 85], ["B-", 82], ["C+", 78], ["C", 75], ["C-", 72], ["D", 67], ["F", 64]];
   var GV = {}; GRADES.forEach(function (g) { GV[g[0]] = g[1]; });
   var MIN_VOTES = 3; // a song needs this many votes to be ranked on Top
@@ -1091,6 +1107,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     S.weekLimitUp = st.weekLimitCaughtUp || S.weekLimit; // ...once they've graded every song their friends shared
     S.parties = st.parties || [];  // Wrapped party links, newest first
     S.drip = st.drip || null;  // the drip-feed while songs are still held back: { name, held: [when each comes out] }
+    S.dripOver = st.dripOver || null; // v2.8: ...and once it has ended: { name, year }
     S.cupKnown = "cup" in st; S.cup = st.cup || null; // v2.6: the Weekly Cup (null: turned off in Code.gs; not sent at all: an older Code.gs)
     S.newsId = st.newsId ? st.newsId + (NEWS_PAGE ? "/" + NEWS_PAGE : "") : ""; setTimeout(maybeShowNews, 0); // the News tab's newest post pops up once per person
     var g = {}, va = {};
@@ -1293,7 +1310,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
     hideTip(); S.by = null; S.token = null; S.me = null; S.sig = null; S.order = { key: null };
     S.open = {}; S.listen = {}; S.drafts = {}; S.frames = {}; S.revealed = {}; S.url = ""; S.playlist = ""; S.plEdit = false; S.focus = null; S.pend = {};
     S.bonus = null; S.pEdit = false; S.rapDirty = false; S.rapOpen = {}; S.bonusTab = "profiles"; S.rapShown = null; S.linkError = "";
-    S.weekLimit = 0; S.drip = null; S.newsId = ""; if ($("newsPop").open) $("newsPop").close(); setFull(false);
+    S.weekLimit = 0; S.drip = null; S.dripOver = null; S.newsId = ""; if ($("newsPop").open) $("newsPop").close(); setFull(false);
+    S.newsFresh = null; glowNews();
     S.cup = null; S.cupKnown = false; S.cupSecret = {}; S.cupTag = {}; S.cupPend = null; S.cupOrder = { key: null }; S.cupToldSecret = false; S.byId = {};
     S.all = []; S.songs = []; S.years = []; S.year = null; S.yearNow = null; S.pfDraft = null;
     S.announce = []; S.announceCopied = false; S.announceHidden = false; announceHint(""); $("announce").hidden = true;
@@ -1305,7 +1323,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   function enterBooth(msg) {
     $("loginView").hidden = true; $("intro").hidden = true; $("booth").hidden = false; $("meBox").hidden = false; document.body.classList.add("in");
     S.sig = null; S.order = { key: null }; S.sort = "unvoted"; S.by = null; S.lastBy = undefined; S.week = null; // every visit starts on Needs My Grade, filter on Everyone
-    S.view = "booth"; S.focus = null; // ...on the Songs tab, whoever was here before
+    S.view = "booth"; S.focus = null; S.newsFresh = null; // ...on the Songs tab, whoever was here before
     S.year = null; S.yearAuto = true; // ...and in the current year
     document.querySelectorAll(".views button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.view === "booth")); });
     ["boothView", "cupView", "statsView", "weeklyView", "bonusView", "newsView"].forEach(function (id) { $(id).hidden = id !== "boothView"; });
@@ -1771,7 +1789,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   function render() {
     if (!S.me) return;
     $("meName").textContent = S.me; $("meAvatar").textContent = S.me.charAt(0); $("meAvatar").className = "avatar " + pcls(S.me);
-    syncTabs(); renderYears();
+    syncTabs(); renderYears(); glowNews();
     if (S.view === "stats") { renderStats(); return; }
     if (S.view === "weekly") { renderWeekly(); return; }
     if (S.view === "bonus") { renderBonus(); return; }
@@ -1951,7 +1969,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   // News: what changed, in plain words. The newest post also pops up once for each person, the first time they open
   // the booth after the update (remembered on this phone). Code.gs sends the post's id (NEWS_ID); NEWS_PAGE is added to it.
   function newsPost(box, inPopup) {
-    var d = S.drip, lim = S.weekLimit || 1, up = Math.max(lim, S.weekLimitUp || 0), who = d ? d.name : "Murph", mine = who === S.me;
+    var d = S.drip, over = S.dripOver, lim = S.weekLimit || 1, up = Math.max(lim, S.weekLimitUp || 0), who = (d || over || {}).name, mine = who === S.me;
     var c = S.cup, fin = cupCut(), y = S.yearNow;
     // (v2.7's post is about 2027, and has to read right on both sides of January 1. new: also in the popup)
     var items = [
@@ -1966,16 +1984,18 @@ form.add textarea { resize: vertical; min-height: 44px; }
       ["3️⃣", up > lim ? plural(lim, "Song") + " a Week, or " + up + " if You're Caught Up" : plural(lim, "Song") + " a Week",
         "Everyone can share " + plural(lim, "song") + " a week, Monday to Monday." + (up > lim ? " Grade every song your friends shared" + (y ? " this year" : "") + " (nothing left in Needs My Grade) and you can share up to " + up + " that week." : "") +
         " Removing a song you shared this week still gives you its spot back."],
-      ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed", (mine ? "Your songs from your big November run" : who + "'s songs from his big November run") + " are coming back one each Monday, as if " + (mine ? "you'd" : "he'd") + " shared them under the limit" +
-        (d ? " (" + d.held.length + " to go)" : "") + ". They don't use up " + (mine ? "your" : "his") + " weekly song" + (mine ? "." : ", and they're marked 💤 Very low priority: you don't need to grade them to be caught up.") + " Nothing was deleted: grades and comments come back with each song." +
-        (d && d.year ? " They all stay under " + d.year + "." : "")],
+      over ? ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed Is Over", "It ends with " + over.year + ", so nothing more comes out on Mondays. The rest of " + (mine ? "your" : who + "'s") +
+        " songs from the big November run are out now, all under " + over.year + (mine ? "." : " and still marked 💤 Very low priority: you don't need to grade them.") + " Their grades and comments are back too.", true] : null,
+      d ? ["💧", (mine ? "Your" : who + "'s") + " Drip-Feed", (mine ? "Your songs from your big November run" : who + "'s songs from his big November run") + " are coming back one each Monday, as if " + (mine ? "you'd" : "he'd") + " shared them under the limit" +
+        " (" + d.held.length + " to go). They don't use up " + (mine ? "your" : "his") + " weekly song" + (mine ? "." : ", and they're marked 💤 Very low priority: you don't need to grade them to be caught up.") + " Nothing was deleted: grades and comments come back with each song." +
+        (d.year ? " They all stay under " + d.year + "." : "")] : null,
     ].filter(function (x) { return x && (!inPopup || !y || x[3]); }); // the popup has just what's new; the News tab, all of it
     var ul = el("ul");
     items.forEach(function (x) { var li = el("li"); var t = el("div"); t.append(el("b", { text: x[1] }), el("span", { class: "t", text: x[2] })); li.append(el("span", { class: "ic", "aria-hidden": "true", text: x[0] }), t); ul.append(li); });
     box.replaceChildren(el("div", { class: "when", text: "News · " + NEWS_WHEN + " · v" + VERSION.split(".").slice(0, 2).join(".") }), el("h2", { id: inPopup ? "newsPopTitle" : "", text: y ? "New for 2027" : c ? "New: The Weekly Cup" : "New Rules for the Booth" }), ul);
     if (inPopup) {
       var btns = el("div", { class: "btns" });
-      btns.append(el("button", { class: "ghost", type: "button", id: "newsPopOk", text: "Got It", onclick: function () { closeNews(); } }),
+      btns.append(el("button", { class: "ghost", type: "button", id: "newsPopOk", text: "Got It", autofocus: "", onclick: function () { closeNews(); } }),
         el("button", { class: "btn", type: "button", id: "newsPopMore", text: c ? "Open the Cup" : d && !y ? "See the Drip-Feed" : "Open News", onclick: function () { closeNews(); setView(c ? "cup" : "news"); } }));
       box.append(btns);
     }
@@ -1991,9 +2011,34 @@ form.add textarea { resize: vertical; min-height: 44px; }
     newsPost($("newsPopPost"), true);
     try { $("newsPop").showModal(); } catch (e) { $("newsPop").setAttribute("open", ""); }
   }
+  // v2.8: new news glows until it's been read: first the News tab's button, then what's new on the tab (the post, or the Cup's
+  // newest champion). Opening the News tab is what counts as reading it, not closing the popup. Remembered on this phone, for
+  // each person: { name: { post: the post's id, champ: the week of the newest champion they've seen } }.
+  var newsRead = function () { try { return JSON.parse(store.get("mmc.newsRead") || "{}") || {}; } catch (e) { return {}; } };
+  var newsHere = function () { return !isPast() || NEWS_WHEN.slice(-4) === String(S.year); }; // (an earlier year shows the post only if it went up then)
+  // what you haven't read yet of what the News tab shows for this year, like { post: id, champ: week } ("" = nothing new)
+  function newNews() {
+    var read = newsRead()[S.me] || {}, ch = newsChampion(), last = cupChampions()[0];
+    return { post: newsHere() && S.newsId && read.post !== S.newsId ? S.newsId : "",
+      champ: ch && ch.week === last.week && String(ch.week) > (read.champ || "") ? String(ch.week) : "" };
+  }
+  function glowNews() {
+    var b = document.querySelector('.views button[data-view="news"]'), n = S.me && S.view !== "news" ? newNews() : {}, on = !!(n.post || n.champ);
+    b.classList.toggle("glow", on);
+    if (on) b.setAttribute("aria-label", "News, something new"); else b.removeAttribute("aria-label");
+  }
   function renderNews() {
-    $("newsPost").hidden = isPast() && NEWS_WHEN.slice(-4) !== String(S.year); // (an earlier year shows the post only if it went up then)
+    $("newsPost").hidden = !newsHere();
     renderNewsChamp(); newsPost($("newsPost"), false); renderParties(); renderDrip();
+    // what's new glows until you leave the tab (S.newsFresh), and counts as read from here on
+    var n = newNews(), f = S.newsFresh = S.newsFresh || {}, ch = newsChampion();
+    if (n.post || n.champ) {
+      var all = newsRead(), mine = all[S.me] = all[S.me] || {};
+      if (n.post) f.post = mine.post = n.post;
+      if (n.champ) f.champ = mine.champ = n.champ;
+      store.set("mmc.newsRead", JSON.stringify(all));
+    }
+    $("newsPost").classList.toggle("glow", !!f.post); $("newsChamp").classList.toggle("glow", !!ch && f.champ === String(ch.week));
   }
   // Wrapped parties: one invite link per person and year, newest first. The form stays as typed while the list updates.
   function renderParties() {
@@ -2319,22 +2364,26 @@ form.add textarea { resize: vertical; min-height: 44px; }
     box.replaceChildren(el("h2", { text: "👑 Champions" }), el("p", { class: "lead", text: "Every Cup winner" + inYear() + (isPast() ? "" : " so far") + ", newest first." }), tally, ul);
   }
   function renderCupRules(on) {
-    var box = $("cupRules"), cut = cupCut();
+    var box = $("cupRules"), cut = cupCut(), key = cut + (S.drip ? " drip" : "");
     box.hidden = !on;
-    if (!on) return;
+    if (!on || box.dataset.key === key) return; // (drawn once, so the light behind it doesn't start over with every update)
+    box.dataset.key = key;
     var step = function (b, t) { return el("li", {}, el("b", { text: b }), document.createTextNode(t)); };
-    box.replaceChildren(el("h2", { text: "How the Cup Works" }),
+    box.replaceChildren(el("div", { class: "aura", "aria-hidden": "true" }, el("i")), el("h2", { text: "How the Cup Works" }),
       el("ol", { class: "steps" },
-        step("Enter, Monday to Sunday.", " The first song you share each week is your entry, automatically. Albums, playlists, podcasts and drip-feed songs don't count."),
+        step("Enter, Monday to Sunday.", " The first song you share each week is your entry, automatically. " + (S.drip ? "Albums, playlists, podcasts and drip-feed songs" : "Albums, playlists and podcasts") + " don't count."),
         step("Round 1, Monday to Wednesday.", " Grade the entries like any other song. The " + cut + " with the best average grade make the final; with " + cut + " or fewer entries, they all do."),
         step("The final, Thursday to Saturday.", " Pick your favorite finalist (not your own). You can change your pick until the final closes. Most picks wins; a tie goes to the better Round 1 grade."),
         step("The champion, Sunday.", " The winner is crowned here and on the News tab. Until then, entries keep who shared them a secret, even after you grade them.")),
       el("p", { class: "desc", text: "Only one entry in a week? It wins by default. Each stage ends at midnight. There's no Cup in the week New Year's Day splits in two." }));
   }
-  // the News tab: the newest champion, first
+  // the News tab: the newest champion, first (one crowned this year stays on top even if its songs are from December)
+  function newsChampion() {
+    var y = yearInfo(S.year);
+    return (isPast() ? cupChampions(S.year) : cupChampions().filter(function (x) { return !y || x.crowned >= y.from; }))[0] || null;
+  }
   function renderNewsChamp() {
-    // (one crowned this year stays on top even if its songs are from December)
-    var y = yearInfo(S.year), box = $("newsChamp"), ch = isPast() ? cupChampions(S.year)[0] : cupChampions().filter(function (x) { return !y || x.crowned >= y.from; })[0];
+    var box = $("newsChamp"), ch = newsChampion();
     box.hidden = !ch;
     if (!ch) return;
     box.replaceChildren(el("div", { class: "eyebrow", text: "👑 Weekly Cup Champion · Week of " + mday(keyDay(ch.week)) }), champBlock(ch, "newsChampTitle"),
@@ -2363,6 +2412,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
   S.view = "booth"; S.focus = null;
   function setView(v) {
     S.view = v;
+    if (v !== "news") S.newsFresh = null; // leaving News: what was new on it has been read
     document.querySelectorAll(".views button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.view === v)); });
     $("boothView").hidden = v !== "booth"; $("statsView").hidden = v !== "stats"; $("weeklyView").hidden = v !== "weekly"; $("bonusView").hidden = v !== "bonus"; $("newsView").hidden = v !== "news";
     $("cupView").hidden = v !== "cup";
@@ -3131,7 +3181,7 @@ form.add textarea { resize: vertical; min-height: 44px; }
     if (!S.me) return;
     document.querySelectorAll(".subtabs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.bonus === S.bonusTab)); });
     var past = isPast(), each = S.year == null || past ? "" : " Everyone fills in a new one each year.";
-    var rule = { profiles: ["Profiles:", past ? " everyone's favorites" + inYear() + "." : " everyone's current favorites, plus an appeal to the group to reconsider the votes on one song." + each],
+    var rule = { profiles: ["Profiles:", past ? " everyone's favorites" + inYear() + "." : " everyone's current favorite artist, album and song." + each],
       rappers: ["Top 10 Rappers:", past ? " the group's top 10 of all time, the way everyone ranked it" + inYear() + ". #1 on a list earned 10 points, #10 earned 1."
         : " everyone ranks their top 10 of all time, and the group's list adds them up. #1 on a list earns 10 points, #10 earns 1." + each] }[S.bonusTab];
     $("bonusRule").replaceChildren(el("b", { text: rule[0] }), document.createTextNode(rule[1]));
@@ -3166,25 +3216,8 @@ form.add textarea { resize: vertical; min-height: 44px; }
     [["Artist", p.artist], ["Album", p.album], ["Song", p.song]].forEach(function (f) {
       favs.append(el("dt", { text: f[0] }), el("dd", { class: f[1] ? "" : "none", text: f[1] || (past ? "Not filled in" : "Not filled in yet") }));
     });
-    return el("article", { class: "profile " + pcls(n), "data-name": n }, profileHead(n), el("div", { class: "label", text: past ? S.year + " Favorites" : "Current Favorites" }), favs, appealBlock(n, p),
+    return el("article", { class: "profile " + pcls(n), "data-name": n }, profileHead(n), el("div", { class: "label", text: past ? S.year + " Favorites" : "Current Favorites" }), favs,
       n === S.me && !past ? el("button", { class: "ghost", type: "button", id: "pfEdit", text: "Edit My Profile", onclick: editProfile }) : null);
-  }
-  function appealBlock(n, p) {
-    var me = n === S.me, song = S.byId[p.appealSong] || null;
-    if (!p.appealSong) return me && !isPast() ? el("div", { class: "appeal" }, el("div", { class: "label", text: "📣 Appeal to the Group" }),
-      el("span", { class: "hint", text: "No appeal yet. Edit your profile to pick a song and ask everyone to reconsider their votes on it." })) : null;
-    var box = el("div", { class: "appeal" }, el("div", { class: "label", text: "📣 Appeal to the Group" }));
-    if (!song) { box.append(el("span", { class: "hint", text: "The song " + (me ? "you" : n) + " picked was removed from the booth." })); return box; }
-    var st = statsOf(song.id), mine = mineOf(song.id);
-    box.append(p.appealText ? el("blockquote", { text: "“" + p.appealText + "”" }) : null,
-      el("div", { class: "asong" },
-        song.thumb ? el("img", { src: song.thumb, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: function (e) { e.target.replaceWith(el("div", { class: "ph", "aria-hidden": "true", text: "♪" })); } })
-          : el("div", { class: "ph", "aria-hidden": "true", text: "♪" }),
-        el("div", { class: "t" }, el("b", { text: song.title }), el("span", { text: (song.artist ? song.artist + " · " : "") + (st.n ? st.avg.toFixed(1) + " from " + plural(st.n, "vote") : "no votes yet") })),
-        st.n ? pill(st.letter) : null),
-      el("div", { class: "btnrow" }, el("button", { class: "btn alt", type: "button", text: "Go to the Song", onclick: function () { goToSong(song.id); } }),
-        song.by === S.me ? el("span", { class: "hint", text: "This is your song." }) : el("span", { class: "hint", text: mine ? "Your grade: " + mine : "You haven't graded it yet." })));
-    return box;
   }
   // Show one song in the Songs list (All, everyone), scrolled to and highlighted.
   function goToSong(id) {
@@ -3195,33 +3228,26 @@ form.add textarea { resize: vertical; min-height: 44px; }
   // leaving the form for another year keeps what you typed: Edit My Profile opens it again
   function keepProfile() {
     if (!S.pEdit) return;
-    S.pEdit = false; S.pfDraft = { artist: $("pfArtist").value, album: $("pfAlbum").value, song: $("pfSong").value, appealSong: $("pfAppealSong").value, appealText: $("pfAppealText").value };
+    S.pEdit = false; S.pfDraft = { artist: $("pfArtist").value, album: $("pfAlbum").value, song: $("pfSong").value };
   }
   function editProfile() {
     S.pEdit = true;
-    // a new year's form starts from last year's answers (not the appeal: its song was from that year)
+    // a new year's form starts from last year's answers
     var saved = bonusOf(S.year).profiles[S.me], old = !saved && !S.pfDraft && bonusBefore().profiles[S.me];
-    var p = S.pfDraft || saved || (old ? { artist: old.artist, album: old.album, song: old.song } : {});
+    var p = S.pfDraft || saved || old || {};
     var card = $("profilesBox").querySelector('[data-name="' + S.me + '"]');
     var input = function (id, label, value, ph) { var i = el("input", { id: id, maxlength: "80", placeholder: ph, autocomplete: "off" }); i.value = value || ""; return [el("label", { for: id, text: label }), i]; };
-    var sel = el("select", { id: "pfAppealSong" }, el("option", { value: "", text: "No appeal" }));
-    S.songs.slice().sort(function (a, b) { return a.title.localeCompare(b.title); }).forEach(function (s) {
-      sel.append(el("option", { value: s.id, text: s.title + (s.artist ? " — " + s.artist : "") }));
-    });
-    sel.value = p.appealSong || "";
-    var ta = el("textarea", { id: "pfAppealText", maxlength: "300", placeholder: "Why should everyone give it another listen?" }); ta.value = p.appealText || "";
     var hint = el("div", { class: "hint", id: "pfHint", "aria-live": "polite", text: old ? "Filled in from " + (S.year - 1) + ". Change what's different, then save." : "" });
     var form = el("form", { class: "pform", novalidate: true });
     form.append.apply(form, [].concat(
       input("pfArtist", "Current Favorite Artist", p.artist, "Who are you into right now?"),
       input("pfAlbum", "Current Favorite Album", p.album, "An album on repeat"),
       input("pfSong", "Current Favorite Song", p.song, "The song you can't stop playing"),
-      [el("label", { for: "pfAppealSong", text: "Appeal: Song to Reconsider" }), sel, el("label", { for: "pfAppealText", text: "Your Appeal" }), ta,
-        el("div", { class: "btnrow" }, el("button", { class: "btn", type: "submit", id: "pfSave", text: "Save Profile" }),
+      [el("div", { class: "btnrow" }, el("button", { class: "btn", type: "submit", id: "pfSave", text: "Save Profile" }),
           el("button", { class: "ghost", type: "button", text: "Cancel", onclick: function () { S.pEdit = false; S.pfDraft = null; renderProfiles(); } })), hint]));
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var data = { artist: $("pfArtist").value, album: $("pfAlbum").value, song: $("pfSong").value, appealSong: $("pfAppealSong").value, appealText: $("pfAppealText").value };
+      var data = { artist: $("pfArtist").value, album: $("pfAlbum").value, song: $("pfSong").value };
       $("pfSave").disabled = true; hint.textContent = "Saving…"; hint.className = "hint";
       var tok = S.token;
       call("saveProfile", tok, data).then(function (b) { if (tok !== S.token) return; S.bonus = b; S.pEdit = false; S.pfDraft = null; toNow(); renderBonus(); toast("Profile saved. Everyone can see it now."); })
